@@ -1,0 +1,8 @@
+RUN=E01-stop-1min-r1
+écrites            : 9597
+reçues (distinctes): 9004
+perdues            : 593
+   SEQ 3227 à 3819 (593 lignes), écrites entre 1796149330.4 et 1796149360.0 (epoch)
+doublons           : 0
+écart timestamp Wazuh - heure d'écriture : min 0.0 s, médiane 1.1 s, max 81.9 s
+lignes avec un écart > 5 s : 1007
