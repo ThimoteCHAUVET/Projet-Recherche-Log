@@ -15,6 +15,9 @@ Ouvert le : 2026-12-01
 | 06 | 2026-12-01 | Protocole v1 |
 | 07 | 2026-12-01 | Installation des deux VM (Ubuntu, réseau, dossier partagé) |
 | 08 | 2026-12-01 | Installation de Wazuh 4.14.11 sur siem-01 |
+| 09 | 2026-12-01 | Agent sur poste-01, fichier surveillé, horloges, premiers tests |
+| 10 | 2026-12-01 | Coupure d'Internet et snapshot témoin |
+| 11 | 2026-12-01 | E00 : témoin sans coupure |
 
 ---
 
@@ -341,6 +344,164 @@ Le serveur est installé dans la version prévue. Avec logall_json, tous les év
 
 Prochaine étape :
 Vérifier l'accès au dashboard et la présence d'archives.json, puis installer l'agent 4.14.11 sur poste-01.
+
+Visa encadrant :            Date :
+
+---
+
+## [p. 09] 2026-12-01 - Agent sur poste-01, fichier surveillé, horloges, premiers tests
+
+Objectif :
+Finir l'environnement du protocole v1 (p. 06) : agent installé, fichier de test surveillé, horloges synchronisées, et vérifier que la chaîne complète ne perd rien hors panne.
+
+Installation de l'agent (commande générée par le dashboard, Deploy new agent) :
+```
+wget https://packages.wazuh.com/4.x/apt/pool/main/w/wazuh-agent/wazuh-agent_4.14.11-1_amd64.deb && sudo WAZUH_MANAGER='10.10.10.10' WAZUH_AGENT_NAME='poste-01' dpkg -i ./wazuh-agent_4.14.11-1_amd64.deb
+sudo systemctl daemon-reload
+sudo systemctl enable wazuh-agent
+sudo systemctl start wazuh-agent
+```
+- wazuh-control info sur poste-01 : WAZUH_VERSION="v4.14.11", WAZUH_REVISION="rc2", WAZUH_TYPE="agent" (même version que le serveur)
+- agent_control -l sur siem-01 : "ID: 001, Name: poste-01, IP: any, Active"
+
+Fichier surveillé, ajouté à la fin de /var/ossec/etc/ossec.conf de l'agent :
+```
+<localfile>
+  <log_format>syslog</log_format>
+  <location>/var/log/testgen/app.log</location>
+</localfile>
+```
+(/var/log/testgen créé et donné à l'utilisateur labo, puis redémarrage de wazuh-agent)
+
+Horloges (chrony) :
+- siem-01 : /etc/chrony/conf.d/labo.conf avec "allow 10.10.10.0/24" et "local stratum 10"
+- poste-01 : lignes pool commentées dans /etc/chrony/chrony.conf, /etc/chrony/conf.d/labo.conf avec "server 10.10.10.10 iburst"
+- chronyc sources sur poste-01 : "^* 10.10.10.10", stratum 3
+- chronyc tracking : Reference ID 0A0A0A0A (10.10.10.10), System time 0.000000111 s fast, RMS offset 0.000106 s
+
+Tests de la chaîne :
+```
+python3 /mnt/hgfs/Labo-Wazuh/outils/gen.py /var/log/testgen/app.log 5 TEST1
+python3 /mnt/hgfs/Labo-Wazuh/outils/gen.py /var/log/testgen/app.log 5 TEST2
+sudo grep -c "RUN=TEST1" /var/ossec/logs/archives/archives.json
+python3 /mnt/hgfs/Labo-Wazuh/outils/compare.py TEST2 archives.json app.log
+```
+
+Résultats bruts :
+results/install/poste-01-wazuh-version.txt, poste-01-ossec.conf, poste-01-chrony.txt ; results/test/archives.json, results/test/app.log
+
+Observations :
+- TEST1 : 58 lignes écrites, seulement 2 retrouvées dans archives.json (le compteur est passé de 0 à 1 puis 2 en relançant grep).
+- Le fichier /var/log/testgen/app.log n'existait pas quand j'ai redémarré l'agent : il a été créé par gen.py au lancement de TEST1.
+- TEST2, lancé alors que le fichier existait déjà : 81 écrites, 81 reçues, 0 perdue, 0 doublon. Écart entre timestamp Wazuh et heure d'écriture : min 0,1 s, médiane 1,1 s, max 1,9 s.
+
+Interprétation :
+- Pour TEST1, l'explication la plus probable : l'agent ne surveillait pas encore le fichier quand les premières lignes ont été écrites, et avec only-future-events à yes il commence à lire à la fin du fichier quand il le découvre. Je ne l'ai pas vérifié dans le journal de l'agent. C'est un problème de mise en place, pas un résultat.
+- Conséquence pour le protocole : le fichier doit exister et être déjà lu par l'agent avant chaque essai. Le snapshot témoin sera pris après un test réussi, avec le fichier déjà en place.
+- TEST2 montre que, hors panne, la chaîne ne perd rien et que l'écart normal d'horodatage est d'environ 1 à 2 s. Ce sera la référence pour H4.
+
+Prochaine étape :
+Couper l'accès à Internet (carte NAT passée en host-only), vérifier que la chaîne marche toujours, puis prendre le snapshot témoin des deux VM.
+
+Visa encadrant :            Date :
+
+---
+
+## [p. 10] 2026-12-01 - Coupure d'Internet et snapshot témoin
+
+Objectif :
+Isoler le labo d'Internet comme le demandent les règles, en gardant l'accès SSH depuis le PC, puis figer l'état témoin.
+
+Ce que j'ai fait :
+- Sur les deux VM, la carte 1 (ens33) passe de NAT à Host-only dans VMware (Settings > Hardware > Network Adapter).
+- Le LAN segment "labo" (ens34) ne change pas.
+
+Réseau après la modification :
+
+| VM | ens33 (host-only, DHCP) | ens34 (LAN segment "labo") |
+|---|---|---|
+| siem-01 | 192.168.100.128/24 | 10.10.10.10/24 |
+| poste-01 | 192.168.100.129/24 | 10.10.10.20/24 |
+
+Vérification de la chaîne après la coupure :
+```
+python3 /mnt/hgfs/Labo-Wazuh/outils/gen.py /var/log/testgen/app.log 5 TEST3
+python3 /mnt/hgfs/Labo-Wazuh/outils/compare.py TEST3 archives.json app.log
+```
+
+Résultats bruts :
+results/test/archives.json, results/test/app.log (contiennent aussi TEST1 et TEST2)
+
+Observations :
+- Juste après le passage en host-only, ens33 n'avait plus d'adresse IPv4. sudo dhclient n'existe pas sur Ubuntu 24.04. Après renouvellement de la configuration réseau, ens33 a obtenu une adresse en 192.168.100.x.
+- TEST3 : 107 écrites, 107 reçues, 0 perdue, 0 doublon. Écart timestamp Wazuh - heure d'écriture : min 0,1 s, médiane 1,0 s, max 1,8 s.
+- chronyc sources sur poste-01 : "^* 10.10.10.10", stratum 3, reach 377, dernier écart -58 µs.
+
+Snapshot :
+Les deux VM éteintes (sudo poweroff), puis snapshot "temoin-2026-12-01" sur chacune. Je les ai prises éteintes pour qu'au retour au snapshot l'horloge soit remise à l'heure par chrony au démarrage, et pas restaurée à l'heure de la prise.
+
+Interprétation :
+Sans Internet, la chaîne ne perd toujours rien et l'écart d'horodatage reste autour de 1 s, comme dans TEST2. L'environnement témoin est prêt.
+
+Prochaine étape :
+Essai E00 (témoin, 3 min sans coupure) en partant du snapshot.
+
+Visa encadrant :            Date :
+
+---
+
+## [p. 11] 2026-12-01 - E00 : témoin sans coupure
+
+Objectif :
+Vérifier que la chaîne complète ne perd rien et ne double rien en fonctionnement normal, et mesurer l'écart d'horodatage de référence. Si le témoin perd des lignes, les autres essais n'ont pas de sens.
+
+Hypothèse :
+Aucune perte, aucun doublon, écart d'horodatage de l'ordre de la seconde (comme TEST2 et TEST3, p. 09 et 10).
+
+Protocole (protocole v1, p. 06) :
+Retour au snapshot temoin-2026-12-01, démarrage de siem-01 puis poste-01, agent Active, chrony synchronisé, puis 180 s de génération à 20 lignes/s sans aucune panne.
+
+Vérifications avant l'essai :
+- ping 8.8.8.8 sur siem-01 et poste-01 : "ping: connect: Network is unreachable" (pas d'accès à Internet)
+- wazuh-manager et wazuh-indexer actifs, poste-01 Active, chronyc sources "^* 10.10.10.10"
+
+Commandes :
+```
+R=E00-temoin-r1
+D=/mnt/hgfs/Labo-Wazuh/results/$R
+mkdir -p $D
+chronyc tracking > $D/chrony.txt
+date +%s.%N > $D/debut.txt
+timeout -s INT 180 python3 /mnt/hgfs/Labo-Wazuh/outils/gen.py /var/log/testgen/app.log 20 $R
+```
+puis, 2 min après la fin :
+```
+sudo cp /var/ossec/logs/archives/archives.json /mnt/hgfs/Labo-Wazuh/results/E00-temoin-r1/      (sur siem-01)
+cd $D ; cp /var/log/testgen/app.log . ; sudo cp /var/ossec/logs/ossec.log agent-ossec.log
+sha256sum * > SHA256SUMS
+python3 /mnt/hgfs/Labo-Wazuh/outils/compare.py $R archives.json app.log | tee resultat.txt
+```
+
+Résultats bruts :
+results/E00-temoin-r1/ (app.log, archives.json, agent-ossec.log, chrony.txt, debut.txt, resultat.txt, SHA256SUMS)
+results/E00-temoin-r1-interrompu/ (chrony.txt, debut.txt seulement)
+
+Observations :
+- 1re tentative, écart au protocole : j'ai appuyé sur Ctrl+C au bout d'environ 84 s, alors que timeout arrête le générateur tout seul. Dernier SEQ écrit : 1674. Le deuxième Ctrl+C a interrompu le message de fin (traceback Python). Je n'ai pas récupéré archives.json ni app.log avant de revenir au snapshot, donc les lignes de cette tentative sont perdues. Dossier renommé E00-temoin-r1-interrompu.
+- gen.py a été modifié après cette tentative pour qu'un second Ctrl+C n'interrompe plus le message de fin. Les lignes écrites ne changent pas.
+- Essai E00-temoin-r1, refait depuis le snapshot :
+
+| Écrites | Reçues | Perdues | Doublons | Écart min | Écart médian | Écart max | Écart > 5 s |
+|---|---|---|---|---|---|---|---|
+| 3598 | 3598 | 0 | 0 | 0,1 s | 1,1 s | 2,3 s | 0 |
+
+- 3598 lignes au lieu des 3600 théoriques (180 s × 20) : le générateur a été arrêté un peu avant la 3600e ligne.
+
+Interprétation :
+Le témoin passe : en fonctionnement normal, la chaîne ne perd et ne double rien. L'écart d'horodatage normal est d'environ 1 s (maximum 2,3 s). Pour H4, un écart nettement au-dessus de 2-3 s sera donc dû à la coupure. On peut passer aux essais avec panne.
+
+Prochaine étape :
+E01 : serveur arrêté pendant 1 min (H1).
 
 Visa encadrant :            Date :
 
