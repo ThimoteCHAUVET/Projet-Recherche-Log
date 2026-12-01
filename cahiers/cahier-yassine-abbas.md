@@ -12,6 +12,7 @@ Ouvert le : 2026-12-01
 | 01 | 2026-12-01 | Relecture du protocole v0 : ce qui peut fausser nos mesures |
 | 02 | 2026-12-01 | Proposition d'hypothèses révisées (à valider en équipe) |
 | 03 | 2026-12-01 | Proposition de protocole v1 (brouillon pour la séance 2) |
+| 04 | 2026-12-01 | Écart entre la doc et le comportement réel : ma H1 réfutée par l'étude préliminaire de Thimoté |
 
 ---
 
@@ -268,5 +269,59 @@ Rien à interpréter avant les premières mesures.
 
 Prochaine étape :
 Faire valider le v1 par l'équipe et l'encadrant, écrire le générateur et le script d'analyse, puis lancer S0 pour vérifier la chaîne de mesure (comptage, `SHA`, champ d'heure) avant les vrais scénarios.
+
+Visa encadrant :            Date :
+
+---
+
+## [p. 04] 2026-12-01 - Écart entre la doc et le comportement réel : ma H1 réfutée par l'étude préliminaire de Thimoté
+
+Objectif :
+Relire l'étude préliminaire de Thimoté (branche `etude-preliminaire-2026-12-01`, PR #2, pages 01 à 07 de son cahier), la confronter à mes hypothèses des p. 02 et 03, et noter ce qu'elle change.
+
+Hypothèse :
+Ma H1 de la p. 02 : pendant une coupure, l'agent 4.14 garde les événements dans `client_buffer` jusqu'à 5 000, ce qui donne un seuil de perte vers 250 s à 20 lignes/s.
+
+Protocole (version utilisée) :
+Lecture de son cahier, de ses scripts (`outils/banc-preliminaire/`) et de plusieurs synthèses (`results/2026-12-01-etude-preliminaire/syntheses/`). Recalcul de ses chiffres à la main. Vérification de la doc Wazuh des options internes.
+
+Environnement (versions, commandes) :
+Pas de manip de ma part. Son banc : agent 4.14.11 compilé depuis les sources, manager simulé, un essai par cas (voir son cahier, p. 02).
+
+Résultats bruts (fichiers dans results/) :
+Les siens, dans `results/2026-12-01-etude-preliminaire/`. Je n'ai rien ajouté.
+
+Observations :
+
+- **Ce que dit son étude (code et mesures).** Pendant une coupure, `client_buffer` est bloqué lui aussi. Le logcollector continue de lire le fichier et empile les lignes dans sa propre file de 1024 lignes (`logcollector.queue_size`), puis jette les suivantes sans jamais les relire. Le message `Target 'agent' message queue is full (1024)` apparaît dans le journal du vrai binaire, une seule fois par vie du processus.
+- **Ses chiffres collent à ce modèle**, à condition de compter environ 10 s de reconnexion après le retour du manager :
+  - s1 (arrêt 60 s, 10 lignes/s) : 70 × 10 = 700 lignes, moins que 1024 : 0 perte prévue, 0 mesurée.
+  - s2 (arrêt 60 s, 50 lignes/s) : 70 × 50 − 1024 = 2 476 prévues, 2 477 mesurées.
+  - L30stop (arrêt 1800 s, 10 lignes/s) : 1810 × 10 − 1024 = 17 076 prévues, 17 079 mesurées.
+  - s3 (`client_buffer` à 100 000) : 2 476 pertes, comme s2. Agrandir `client_buffer` ne change rien.
+  - s4 (`logcollector.queue_size` à 220 000) : 0 perte.
+- **Ce que dit la doc.** La page antiflooding présente `client_buffer` (5 000 événements, 500/s) comme le tampon de l'agent. `logcollector.queue_size` est bien documenté, mais seulement dans la page des options internes, avec la description « Queue size for each type of socket », une valeur par défaut de 1024 et une plage de 128 à 220 000. Aucune des deux pages ne dit quelle file s'applique pendant une déconnexion du manager.
+
+Interprétation :
+
+- **Ma H1 est réfutée**, au moins dans son banc. Le seuil réel à 20 lignes/s est d'environ 1024 ÷ 20 ≈ 51 s de lignes bloquées, soit vers 40 s de coupure en comptant la reconnexion. Une coupure d'1 min le dépasse déjà, et mes durées de 3 et 6 min (p. 03) ne servent plus à encadrer le seuil.
+- **Je garde les p. 02 et 03 telles quelles.** Elles montrent ce qu'on prédit quand on se fie à la doc. L'écart entre cette prédiction et le comportement réel est en lui-même un résultat du projet.
+- **Formulation à retenir** : la doc n'est pas fausse, elle est trompeuse par omission. Le paramètre qui détermine les pertes pendant une coupure (`logcollector.queue_size`) existe et est documenté, mais rien ne dit qu'il joue ce rôle, et le paramètre mis en avant (`client_buffer`) n'en joue aucun pendant une coupure. C'est plus défendable que « la doc a tort », parce que c'est vérifiable ligne par ligne.
+
+Limites de son étude, à garder en tête :
+
+- Le manager est simulé et tout passe par le loopback. Les tampons TCP n'y ont pas la taille d'un vrai réseau, donc la fenêtre de 46 s avant détection, et les pertes qui vont avec, peuvent changer dans nos VM.
+- Un seul essai par cas.
+- Dans le tableau d'EP1, la colonne « lignes écrites pendant la panne » ne compte pas les ~10 s de reconnexion, alors que les pertes les incluent (dans s2, les lignes manquent jusqu'à seq 4949, alors que la panne s'arrête à seq 4500). Il faudrait parler de « fenêtre effective = panne + délai de reconnexion », sinon les pourcentages de perte sont faussés.
+- H2 est montrée par construction (le faux manager jette parce qu'on le lui demande). L'argument le plus fort est la lecture du code : l'ACK du keep-alive part avant analysisd.
+- Pour la 5.0, seul le module d'envoi est réel ; le logcollector et la pause du producteur sont reproduits. Je mettrais H4 en « plausible » plutôt qu'en « confirmée », sauf pour les doublons de d1, qui viennent de la vraie bibliothèque.
+- Son générateur ouvre le fichier en mode append, donc la perte avec `copytruncate` sans panne (r0t, r2) ne vient pas du piège du fichier creux. Le résultat tient, mais l'explication par `vcheck_files` n'est pas encore vérifiée.
+
+Prochaine étape :
+
+- Reproduire le résultat dans nos VM avec un vrai manager : S2 à 20 lignes/s avec une coupure sous le seuil (30 s) et une au-dessus (1 min et 30 min), 5 répétitions.
+- Refaire les mêmes essais avec `logcollector.queue_size=220000`. Si les pertes disparaissent, la démonstration de l'écart entre la doc et la réalité est complète.
+- Garder dans le protocole v1 ce que mes p. 02 et 03 ajoutent à son étude : `sent.csv` comme vérité terrain, les lignes avec accents et les lignes longues (troncature), et la question du champ d'heure utilisé par le dashboard.
+- Vérifier avec l'encadrant que le travail fait avec Claude (son étude comme mes pages) est accepté pour le module, et que chacun de nous sait expliquer le résultat sur la file de 1024 à l'oral.
 
 Visa encadrant :            Date :
