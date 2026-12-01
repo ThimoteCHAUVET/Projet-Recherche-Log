@@ -1,0 +1,17 @@
+== 5.0 g1 type=stop outage=300s rate=10/s
+OUTAGE_START 1796115917.527331846
+OUTAGE_END 1796116217.537262072
+written=3600 received_unique=1824 missing=1776 duplicates=0
+missing ranges: [(1730, 3505, 1776)]
+max delivery delay=343.4s
+1796115887.529 [hc:2] TLS verification is DISABLED (verification_mode=none).
+1796115887.529 [hc:1] Starting https_client (server=127.0.0.1:27921, agent=001, body compression disabled).
+1796115888.629 [hc:1] Manager settings changed; refreshing the startup data.
+1796115890.717 [hc:2] settings_hash 3be40aedf8df7094b66af1e94c20f09e145bcbbe23f3328c36adff11438b0726 still mismatches after a refresh; holding the baseline until it changes.
+1796115926.193 [hc:0] /control undeliverable (Unreachable) (1/2): (7) Couldn't connect to server: Failed to connect to 127.0.0.1 port 27921 after 0 ms: Couldn't connect to server.
+1796115957.955 [hc:0] /control undeliverable (Unreachable) (2/2); pausing event production: (7) Couldn't connect to server: Failed to connect to 127.0.0.1 port 27921 after 0 ms: Couldn't connect to se
+1796115957.955 PRODUCER_PAUSE=1 reason=(7) Couldn't connect to server: Failed to connect to 127.0.0.1 port 27921 after 0 ms: Couldn't connect to server
+1796116060.378 [hc:0] /control still undeliverable; event production stays paused.
+1796116125.873 [hc:0] /control still undeliverable; event production stays paused.
+1796116234.174 PRODUCER_PAUSE=0 reason=
+1796116487.530 SUMMARY last_seq=3600 logcollector_queue_drops=1776 accumulator_drops=0 submitted=1824

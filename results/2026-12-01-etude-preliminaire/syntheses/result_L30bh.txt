@@ -1,0 +1,54 @@
+== L30bh type=blackhole outage=1800s rate=10/s rotate=none
+OUTAGE_START 1796114987.360679559
+OUTAGE_END 1796116787.386873223 seq=18300
+written=18601 received_unique=1563 missing=17038 duplicates=0
+missing ranges: [(291, 750, 460), (1775, 18352, 16578)]
+max delivery delay=1762.0s
+non-test events: 1
+   1:wazuh-agent:ossec: Agent started: 'agent1->any'.
+-- agent log (warnings/errors/info about server):
+      1 09:49:12 wazuh-agentd[5160] buffer.c:75 at buffer_init(): DEBUG: Agent buffer created.
+      1 09:49:12 wazuh-agentd[5160] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1602/tcp).
+      1 09:49:12 wazuh-agentd[5160] start_agent.c:485 at agent_handshake_to_server(): INFO: (4102): Connected to the server ([127.0.0.1]:1602/tcp).
+      1 09:49:14 wazuh-logcollector[5256] mq_op.c:52 at StartMQWithSpecificOwnerAndPerms(): DEBUG: Connected succesfully to 'queue/sockets/queue' after 0 attempts
+      1 09:49:14 wazuh-logcollector[5256] mq_op.c:53 at StartMQWithSpecificOwnerAndPerms(): DEBUG: (unix_domain) Maximum send buffer set to: '212992'.
+      1 09:50:33 wazuh-agentd[5160] notify.c:118 at run_notify(): WARNING: Server unavailable. Setting lock.
+      1 09:50:33 wazuh-agentd[5160] start_agent.c:92 at connect_server(): INFO: Closing connection to server ([127.0.0.1]:1602/tcp).
+      1 09:50:33 wazuh-agentd[5160] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1602/tcp).
+      1 09:50:34 wazuh-logcollector[5256] wait_op.c:115 at os_wait_primitive(): WARNING: Process locked due to agent is offline. Waiting for connection...
+      1 09:52:16 wazuh-logcollector[5256] logcollector.c:1993 at w_msg_queue_push(): WARNING: Target 'agent' message queue is full (1024). Log lines may be lost.
+      1 09:52:46 wazuh-agentd[5160] start_agent.c:144 at connect_server(): ERROR: (1216): Unable to connect to '[127.0.0.1]:1602/tcp': 'Transport endpoint is not connected'.
+      1 09:52:56 wazuh-agentd[5160] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1602/tcp).
+      1 09:55:10 wazuh-agentd[5160] start_agent.c:144 at connect_server(): ERROR: (1216): Unable to connect to '[127.0.0.1]:1602/tcp': 'Transport endpoint is not connected'.
+      1 09:55:20 wazuh-agentd[5160] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1602/tcp).
+      1 09:57:33 wazuh-agentd[5160] start_agent.c:144 at connect_server(): ERROR: (1216): Unable to connect to '[127.0.0.1]:1602/tcp': 'Transport endpoint is not connected'.
+      1 09:57:43 wazuh-agentd[5160] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1602/tcp).
+      1 09:59:57 wazuh-agentd[5160] start_agent.c:144 at connect_server(): ERROR: (1216): Unable to connect to '[127.0.0.1]:1602/tcp': 'Transport endpoint is not connected'.
+      1 10:00:07 wazuh-agentd[5160] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1602/tcp).
+      1 10:02:20 wazuh-agentd[5160] start_agent.c:144 at connect_server(): ERROR: (1216): Unable to connect to '[127.0.0.1]:1602/tcp': 'Transport endpoint is not connected'.
+      1 10:02:30 wazuh-agentd[5160] start_agent.c:283 at start_agent(): WARNING: (4101): Waiting for server reply (not started). Tried: '127.0.0.1'. Ensure that the manager versi
+      1 10:02:30 wazuh-agentd[5160] start_agent.c:291 at start_agent(): WARNING: Unable to connect to any server.
+      1 10:02:30 wazuh-agentd[5160] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1602/tcp).
+      1 10:04:43 wazuh-agentd[5160] start_agent.c:144 at connect_server(): ERROR: (1216): Unable to connect to '[127.0.0.1]:1602/tcp': 'Transport endpoint is not connected'.
+      1 10:04:53 wazuh-agentd[5160] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1602/tcp).
+      1 10:07:07 wazuh-agentd[5160] start_agent.c:144 at connect_server(): ERROR: (1216): Unable to connect to '[127.0.0.1]:1602/tcp': 'Transport endpoint is not connected'.
+      1 10:07:17 wazuh-agentd[5160] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1602/tcp).
+      1 10:09:30 wazuh-agentd[5160] start_agent.c:144 at connect_server(): ERROR: (1216): Unable to connect to '[127.0.0.1]:1602/tcp': 'Transport endpoint is not connected'.
+      1 10:09:40 wazuh-agentd[5160] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1602/tcp).
+      1 10:11:53 wazuh-agentd[5160] start_agent.c:144 at connect_server(): ERROR: (1216): Unable to connect to '[127.0.0.1]:1602/tcp': 'Transport endpoint is not connected'.
+      1 10:12:03 wazuh-agentd[5160] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1602/tcp).
+      1 10:14:17 wazuh-agentd[5160] start_agent.c:144 at connect_server(): ERROR: (1216): Unable to connect to '[127.0.0.1]:1602/tcp': 'Transport endpoint is not connected'.
+      1 10:14:27 wazuh-agentd[5160] start_agent.c:283 at start_agent(): WARNING: (4101): Waiting for server reply (not started). Tried: '127.0.0.1'. Ensure that the manager versi
+      1 10:14:27 wazuh-agentd[5160] start_agent.c:291 at start_agent(): WARNING: Unable to connect to any server.
+      1 10:14:27 wazuh-agentd[5160] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1602/tcp).
+      1 10:16:40 wazuh-agentd[5160] start_agent.c:144 at connect_server(): ERROR: (1216): Unable to connect to '[127.0.0.1]:1602/tcp': 'Transport endpoint is not connected'.
+      1 10:16:50 wazuh-agentd[5160] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1602/tcp).
+      1 10:19:03 wazuh-agentd[5160] start_agent.c:144 at connect_server(): ERROR: (1216): Unable to connect to '[127.0.0.1]:1602/tcp': 'Transport endpoint is not connected'.
+      1 10:19:13 wazuh-agentd[5160] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1602/tcp).
+      1 10:19:49 wazuh-agentd[5160] start_agent.c:485 at agent_handshake_to_server(): INFO: (4102): Connected to the server ([127.0.0.1]:1602/tcp).
+      1 10:19:49 wazuh-agentd[5160] notify.c:120 at run_notify(): INFO: Server responded. Releasing lock.
+-- manager control:
+1796114951.575	LISTEN	1602
+1796114952.337	CONNECT	('127.0.0.1', 40391)
+1796116789.499	CONNECT	('127.0.0.1', 49793)
+sunk=0

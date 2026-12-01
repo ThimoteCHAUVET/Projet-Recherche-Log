@@ -1,0 +1,15 @@
+== 5.0 e2 type=503 outage=300s rate=200/s
+OUTAGE_START 1796115917.534316675
+OUTAGE_END 1796116217.538445709
+written=72000 received_unique=58762 missing=13238 duplicates=0
+missing ranges: [(57189, 70426, 13238)]
+max delivery delay=332.0s
+1796115887.542 [hc:2] TLS verification is DISABLED (verification_mode=none).
+1796115887.542 [hc:1] Starting https_client (server=127.0.0.1:27923, agent=001, body compression disabled).
+1796115888.633 [hc:1] Manager settings changed; refreshing the startup data.
+1796115890.721 [hc:2] settings_hash 3be40aedf8df7094b66af1e94c20f09e145bcbbe23f3328c36adff11438b0726 still mismatches after a refresh; holding the baseline until it changes.
+1796116146.933 BUFFER_LEVEL=1
+1796116173.483 BUFFER_LEVEL=2
+1796116188.113 BUFFER_LEVEL=3
+1796116239.687 BUFFER_LEVEL=0
+1796116487.542 SUMMARY last_seq=72000 logcollector_queue_drops=0 accumulator_drops=13238 submitted=58762

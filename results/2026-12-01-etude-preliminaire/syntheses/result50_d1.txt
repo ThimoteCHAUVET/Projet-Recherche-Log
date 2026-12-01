@@ -1,0 +1,12 @@
+== 5.0 d1 type=slow outage=60s rate=10/s
+OUTAGE_START 1796115775.809218599
+OUTAGE_END 1796115835.813225722
+written=1200 received_unique=1200 missing=0 duplicates=500
+missing ranges: []
+dup ranges: [(203, 302, 100)]
+max delivery delay=70.2s
+1796115745.812 [hc:2] TLS verification is DISABLED (verification_mode=none).
+1796115745.812 [hc:1] Starting https_client (server=127.0.0.1:27917, agent=001, body compression disabled).
+1796115746.913 [hc:1] Manager settings changed; refreshing the startup data.
+1796115749.005 [hc:2] settings_hash 3be40aedf8df7094b66af1e94c20f09e145bcbbe23f3328c36adff11438b0726 still mismatches after a refresh; holding the baseline until it changes.
+1796116065.813 SUMMARY last_seq=1200 logcollector_queue_drops=0 accumulator_drops=0 submitted=1200

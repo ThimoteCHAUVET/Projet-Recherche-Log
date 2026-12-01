@@ -1,0 +1,12 @@
+== 5.0 c1 type=blackhole outage=60s rate=10/s
+OUTAGE_START 1796115573.047771220
+OUTAGE_END 1796115633.055524164
+written=1200 received_unique=1200 missing=0 duplicates=0
+missing ranges: []
+max delivery delay=77.5s
+1796115543.058 [hc:2] TLS verification is DISABLED (verification_mode=none).
+1796115543.058 [hc:1] Starting https_client (server=127.0.0.1:27913, agent=001, body compression disabled).
+1796115544.169 [hc:1] Manager settings changed; refreshing the startup data.
+1796115546.265 [hc:2] settings_hash 3be40aedf8df7094b66af1e94c20f09e145bcbbe23f3328c36adff11438b0726 still mismatches after a refresh; holding the baseline until it changes.
+1796115621.061 [hc:0] /control undeliverable (Unreachable) (1/2): (28) Timeout was reached: Connection timed out after 10001 milliseconds.
+1796115863.063 SUMMARY last_seq=1200 logcollector_queue_drops=0 accumulator_drops=0 submitted=1200
