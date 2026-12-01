@@ -1,0 +1,13 @@
+Reference ID    : 0A0A0A0A (10.10.10.10)
+Stratum         : 11
+Ref time (UTC)  : Tue Dec 01 20:19:53 2026
+System time     : 0.001383744 seconds fast of NTP time
+Last offset     : +0.001672779 seconds
+RMS offset      : 0.001672779 seconds
+Frequency       : 9.410 ppm slow
+Residual freq   : +24.277 ppm
+Skew            : 1.852 ppm
+Root delay      : 0.007785521 seconds
+Root dispersion : 0.001504691 seconds
+Update interval : 64.8 seconds
+Leap status     : Normal
