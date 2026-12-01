@@ -1,0 +1,22 @@
+ Static hostname: siem-01
+       Icon name: computer-vm
+         Chassis: vm 🖴
+      Machine ID: 2d6d04ad2e9c4330a2de354ab753e070
+         Boot ID: 56280e4c11ea4c5b99679e7cb1944b1d
+  Virtualization: vmware
+Operating System: Ubuntu 24.04.5 LTS
+          Kernel: Linux 6.8.0-151-generic
+    Architecture: x86-64
+ Hardware Vendor: VMware, Inc.
+  Hardware Model: VMware Virtual Platform
+Firmware Version: 6.00
+   Firmware Date: Thu 2020-11-12
+    Firmware Age: 6y 2w 5d
+6.8.0-151-generic
+               Local time: Tue 2026-12-01 15:03:39 CET
+           Universal time: Tue 2026-12-01 14:03:39 UTC
+                 RTC time: Tue 2026-12-01 14:03:39
+                Time zone: Europe/Paris (CET, +0100)
+System clock synchronized: yes
+              NTP service: active
+          RTC in local TZ: no
