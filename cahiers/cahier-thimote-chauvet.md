@@ -3,31 +3,178 @@
 Équipe : Thimoté Chauvet, Yassine Abbas et Nathan Buonomo
 Autres cahiers : `cahier-yassine-abbas.md`, `cahier-nathan-buonomo.md`
 Sujet : les logs d'un poste quand le SIEM est hors ligne
-Ouvert le :
+Ouvert le : 2026-12-01
 
 ## Sommaire
 
 | Page | Date | Titre |
-| 01 | 2026-12-01 | Protocole v1 |
-| | | |
+|---|---|---|
+| 01 | 2026-12-01 | Fiche de lecture : documentation Wazuh (file de l'agent, localfile) |
+| 02 | 2026-12-01 | Fiche de lecture : réponses du forum Wazuh sur l'agent déconnecté |
+| 03 | 2026-12-01 | Fiche de lecture : Arnus (2017) |
+| 04 | 2026-12-01 | Sources écartées |
+| 05 | 2026-12-01 | Fiche projet |
+| 06 | 2026-12-01 | Protocole v1 |
 
 ---
-## [p. 01] 2026-12-01 - Protocole v1
+
+## [p. 01] 2026-12-01 - Fiche de lecture : documentation Wazuh (file de l'agent, localfile)
+
+Référence :
+Documentation officielle Wazuh, consultée le 2026-12-01.
+- Wazuh agent queue : https://documentation.wazuh.com/current/user-manual/agent/agent-management/antiflooding.html
+- client_buffer : https://documentation.wazuh.com/5.0-beta/user-manual/reference/ossec-conf/client-buffer.html
+- localfile : https://documentation.wazuh.com/current/user-manual/reference/ossec-conf/localfile.html
+- agent 5.0 : https://documentation.wazuh.com/5.0-beta/user-manual/reference/ossec-conf/agent.html
+
+Question traitée :
+Comment l'agent met les événements en attente avant de les envoyer au serveur, et comment il lit les fichiers surveillés.
+
+Méthode :
+Documentation de référence, pas d'expérience.
+
+Ce qu'on y trouve :
+- L'agent garde les événements dans une file en mémoire (le "leaky bucket"). Par défaut elle contient 5 000 événements (queue_size, de 1 à 100 000) et se vide à 500 événements par seconde maximum (events_per_second).
+- Quand la file est pleine, les nouveaux événements sont jetés. Le serveur reçoit une alerte à 90 %, puis quand elle est pleine.
+- La doc présente cette file comme un moyen d'éviter de saturer le réseau et le serveur, pas comme une réserve en cas de panne.
+- Option only-future-events (défaut yes) : quand le logcollector démarre, il ne lit que les lignes écrites à partir de ce moment. Avec no, il reprend ce qui a été écrit pendant qu'il était arrêté.
+- Pour la 5.0 : l'agent envoie en HTTPS (port 1517) et la section <batch> remplace <client_buffer>. La page ne dit pas ce qui se passe quand le serveur ne répond pas.
+
+Limites annoncées :
+Aucune sur notre question.
+
+Limites que je vois :
+- Aucune page ne dit ce que fait l'agent des lignes écrites pendant une coupure du serveur.
+- La doc 5.0 est celle d'une version pas encore sortie.
+
+Ce que j'en retiens pour le projet :
+- La valeur de 5 000 donne une prédiction chiffrée pour H1 : on devrait commencer à perdre au-delà de 5 000 lignes en attente.
+- Si on agrandit queue_size et que les pertes disparaissent, ça confirme que c'est bien cette file qui joue.
+- only-future-events est une variable naturelle pour H2.
+
+---
+
+## [p. 02] 2026-12-01 - Fiche de lecture : réponses du forum Wazuh sur l'agent déconnecté
+
+Référence :
+Liste de diffusion Wazuh (Google Groups) et ancienne liste OSSEC, consultées le 2026-12-01.
+- 2021 : https://groups.google.com/g/wazuh/c/kohKf5vMmj8
+- 2023 : https://groups.google.com/g/wazuh/c/iBKKOx63-cc
+- 2024 : https://groups.google.com/g/wazuh/c/Rr9fDCdDcLY
+- 2025 : https://groups.google.com/g/wazuh/c/R3a7ahQyd0M
+- OSSEC : https://groups.google.com/g/ossec-list/c/F_izIq3zEi4
+
+Question traitée :
+Que fait l'agent des événements produits pendant qu'il n'arrive pas à joindre le serveur ?
+
+Méthode :
+Réponses d'utilisateurs et de membres de l'équipe Wazuh, sans expérience publiée.
+
+Ce qu'on y trouve :
+- 2021 (réponse d'un membre de l'équipe Wazuh) : la file garde ce qui n'a pas été envoyé, mais aucun nouvel événement n'y est ajouté tant que l'agent est déconnecté.
+- 2023 : l'agent arrête de surveiller les fichiers pendant la déconnexion, mais les lignes écrites pendant ce temps devraient être envoyées au retour.
+- 2024 : la conservation est limitée par la file (5 000 par défaut), au-delà c'est perdu, et la file disparaît si l'agent redémarre. Une demande d'amélioration est ouverte (ticket wazuh/wazuh#23446).
+- 2025 : après une panne du serveur de plusieurs heures, des logs n'ont pas été renvoyés. Un utilisateur signale aussi un serveur bloqué (disque plein) avec le port toujours ouvert : les agents continuent d'envoyer sans que rien ne vérifie l'enregistrement.
+- OSSEC : quand le serveur est hors ligne, l'agent arrête de traiter les nouveaux événements et reprend la lecture au retour, donc rien ne serait perdu.
+
+Limites :
+Pas de version précise, pas d'expérience reproductible, statut des auteurs souvent inconnu.
+
+Limites que je vois :
+Les réponses se contredisent : certaines disent que tout est récupéré, d'autres que rien n'est ajouté pendant la coupure.
+
+Ce que j'en retiens pour le projet :
+- C'est la contradiction qui justifie notre sujet : une mesure peut trancher.
+- H1 est construite pour ça : si rien n'est ajouté pendant la coupure, on perdra presque tout dès la première minute, sinon seulement au-delà de 5 000 lignes.
+- Ce n'est pas une source scientifique, on la présente comme motivation.
+
+---
+
+## [p. 03] 2026-12-01 - Fiche de lecture : Arnus (2017)
+
+Référence :
+Sander Arnus, Providing Reliable Log Delivery and Integrity of Logs, mémoire de master, Tallinn University of Technology, 2017.
+https://digikogu.taltech.ee/en/Download/cf17ba97-4850-4fde-a64f-3c61713c9a35
+
+Question traitée :
+Comment envoyer les logs de plusieurs machines vers un collecteur central sans en perdre, et comment garantir leur intégrité ?
+
+Méthode et environnement :
+- 3 émetteurs et 1 collecteur sur Amazon EC2, RHEL 7.3
+- rsyslog 8.25, syslog-ng et Fluentd
+- 8 scénarios : référence sans panne, redémarrage du démon émetteur ou collecteur, arrêt d'une minute de l'émetteur ou du collecteur, perte réseau d'une minute (iptables), redémarrage de l'OS émetteur ou collecteur
+- deux configurations : par défaut, puis avec tampons et transport fiable
+- on compte les messages perdus
+
+Résultat principal :
+- En configuration par défaut, toutes les solutions perdent des messages.
+- Avec la configuration renforcée, plus aucune perte quand la source est un fichier. Il reste des pertes quand la source est le journal systemd ou le socket.
+
+Limites annoncées :
+Messages générés artificiellement, petit labo, interruptions déclenchées à la main, Linux uniquement.
+
+Limites que je vois :
+- Pas d'UDP ni de TLS.
+- Pas d'agent de SIEM comme Wazuh.
+- Coupures d'une minute au maximum.
+- Versions de 2017.
+
+Ce que j'en retiens pour le projet :
+- La méthode marche bien : messages numérotés, on compte ceux qui manquent. On fait pareil avec gen.py.
+- L'idée de comparer config par défaut et config modifiée : c'est ce qu'on fait avec client_buffer et only-future-events.
+- Ses coupures sont courtes, nous on va jusqu'à 6 min pour dépasser le seuil de 5 000.
+
+---
+
+## [p. 04] 2026-12-01 - Sources écartées
+
+- Dörre et Ottenhues, Security Analysis of Forward Secure Log Sealing in Journald (KIT, 2023) : parle de l'intégrité des logs sur la machine, pas de leur envoi vers un SIEM.
+- Scheer, Distributed Logging Transport for Unreliable and Lossy Networks (Université de Liège, 2022) : relais syslog sur un routeur 4G, contexte trop éloigné.
+- Articles de blog qui comparent des "log shippers" : pas de mesure, pas de protocole.
+
+Les autres sources retenues (Källqvist et Quach Lam 2012, doc Filebeat, Vector test harness) sont fichées dans les cahiers de Yassine et Nathan.
+
+---
+
+## [p. 05] 2026-12-01 - Fiche projet
+
+Équipe et titre provisoire :
+Thimoté Chauvet, Yassine Abbas et Nathan Buonomo.
+Que deviennent les logs d'un poste quand le SIEM est hors ligne ?
+
+Question de recherche :
+Quand le serveur Wazuh est injoignable, est-ce que les logs écrits sur le poste remontent tous une fois le serveur revenu, sans perte, sans doublon, avec le bon contenu et la bonne heure ? Est-ce que ça dépend du type de panne, de sa durée et de la configuration de l'agent ?
+
+Hypothèses réfutables :
+- H1 (capacité) : pendant une coupure, l'agent continue de lire et garde jusqu'à 5 000 événements, puis jette les nouveaux. Pertes ≈ max(0, débit × durée - 5 000).
+- H2 (redémarrage) : un redémarrage de l'agent pendant la coupure fait perdre ce qui attendait dans la file. Les lignes écrites pendant l'arrêt sont perdues avec only-future-events à yes, récupérées avec no.
+- H3 (rotation) : une rotation pendant la coupure fait perdre les lignes pas encore lues du fichier tourné. Dépend de H1.
+- H4 (horodatage) : le timestamp utilisé par le dashboard est l'heure de réception, décalée de la durée de la coupure. L'heure d'origine reste seulement dans full_log ou le prédécodeur.
+
+Métriques envisagées :
+Lignes perdues, doublons, écart entre timestamp Wazuh et heure d'écriture, heures de déconnexion et de reconnexion.
+
+Environnement et outils :
+2 VM Ubuntu 24.04 sur réseau isolé (Wazuh 4.14 tout-en-un et un poste avec l'agent), chrony, nftables, logrotate, gen.py et compare.py.
+
+Trois sources clés :
+1. Documentation Wazuh, file de l'agent et localfile (p. 01)
+2. Arnus, 2017 (p. 03)
+3. Källqvist et Quach Lam, 2012 (cahier de Yassine ou de Nathan)
+
+Risques et plan de repli :
+- Wazuh trop lourd : on coupe le dashboard pendant les mesures, ou on remplace le SIEM par un serveur rsyslog.
+- Pas le temps de tout faire : H1 en priorité (E00, E01, E02).
+- Horloges désynchronisées : chrony, décalage noté avant chaque essai.
+
+Visa encadrant :            Date :
+
+---
+
+## [p. 06] 2026-12-01 - Protocole v1
 
 Objectif :
-Écrire le protocole avant de toucher aux VM. On veut savoir ce que deviennent les logs d'un poste quand le serveur Wazuh est injoignable, et vérifier nos 4 hypothèses.
-
-Hypothèses :
-
-H1 (capacité) : pendant une coupure, l'agent continue de lire le fichier et garde les événements jusqu'à 5 000 (taille par défaut du client_buffer). Au-delà, il jette les nouveaux.
-Prédiction : pertes ≈ max(0, débit × durée - 5 000).
-Si l'agent n'ajoute plus rien à sa file une fois déconnecté (ce que disent certaines réponses du forum Wazuh), on perdra presque tout dès la première minute. L'essai doit permettre de trancher entre les deux.
-
-H2 (redémarrage) : si l'agent redémarre pendant une coupure, il perd ce qui attendait dans sa file, parce qu'elle est en mémoire. Pour les lignes écrites pendant que l'agent est arrêté, ça dépend de only-future-events : perdues avec yes (défaut), récupérées avec no.
-
-H3 (rotation) : si le fichier tourne pendant la coupure, les lignes du fichier tourné que l'agent n'a pas encore lues sont perdues. H3 dépend de H1 : si l'agent continue de lire pendant la coupure, la rotation ne devrait rien coûter de plus.
-
-H4 (horodatage) : le champ timestamp utilisé par le dashboard et les règles est l'heure de réception. Les événements rattrapés sont donc décalés de la durée de la coupure. L'heure d'origine ne reste que dans full_log, ou dans le prédécodeur pour une ligne au format syslog.
+Écrire le protocole avant de toucher aux VM, pour tester H1 à H4 (p. 05).
 
 Environnement prévu :
 - siem-01 : Ubuntu Server 24.04, 4 vCPU, 8 Go, 50 Go, Wazuh 4.14 tout-en-un, logall_json activé
@@ -38,19 +185,19 @@ Environnement prévu :
 (les versions exactes seront notées à l'installation)
 
 Fichier surveillé : /var/log/testgen/app.log, format syslog.
-Générateur : gen.py, une ligne par événement avec un identifiant d'essai, un numéro et l'heure d'écriture :
+Générateur : gen.py, une ligne par événement avec l'identifiant de l'essai, un numéro et l'heure d'écriture :
 Dec 01 10:15:02 poste-01 testgen[812]: RUN=E01-stop-2min-r1 SEQ=123 WRITTEN=1796119382.242
 
 Variables :
 - testées : type de panne (serveur arrêté / réseau coupé), durée de coupure, taille du client_buffer, only-future-events, mode de rotation
-- fixées : débit 20 lignes/s, même fichier, même config d'agent sauf la variable testée
+- fixées : débit de 20 lignes/s, même fichier, même config d'agent sauf la variable testée
 - contrôle : décalage d'horloge entre les VM, relevé avant chaque essai
 
 Métriques (calculées par compare.py) :
-- lignes écrites, lignes reçues, lignes perdues (avec les numéros)
+- lignes écrites, reçues, perdues (avec les numéros)
 - doublons
 - écart entre le timestamp Wazuh et l'heure d'écriture (min, médiane, max)
-- heure de déconnexion et de reconnexion lues dans /var/ossec/logs/ossec.log de l'agent
+- heures de déconnexion et de reconnexion lues dans /var/ossec/logs/ossec.log de l'agent
 
 Essais prévus :
 
@@ -66,7 +213,7 @@ Essais prévus :
 
 H4 est mesurée dans tous les essais.
 
-Prédictions pour E01 et E02 à 20 lignes/s (seuil à 5 000 lignes, atteint vers 4 min 10) :
+Prédictions pour E01 et E02 à 20 lignes/s (seuil de 5 000 lignes atteint vers 4 min 10) :
 
 | Durée | Lignes écrites | Si H1 est vraie | Si rien n'est ajouté pendant la coupure |
 |---|---|---|---|
@@ -85,7 +232,7 @@ Déroulé d'un essai :
 8. attendre 5 min, arrêter le générateur, attendre encore 2 min sans nouvel événement
 9. récupérer app.log (et app.log.1 s'il y a eu rotation), archives.json et ossec.log de l'agent dans results/<ID>/
 10. calculer les sha256 avant tout traitement
-11. lancer compare.py et noter le résultat ici
+11. lancer compare.py et noter le résultat dans le cahier
 
 Pannes :
 - serveur arrêté : sudo systemctl stop wazuh-manager, puis start
@@ -98,9 +245,10 @@ Nommage : E<numéro>-<panne>-<durée>-r<répétition>, par exemple E01-stop-2min
 Risques :
 - si le témoin E00 perd des lignes, on arrête et on corrige la config avant le reste
 - si siem-01 manque de mémoire, on coupe le dashboard pendant les mesures
-- si on n'a pas le temps de tout faire : E00, E01 et E02 en priorité
 
 Prochaine étape :
 Installer les deux VM et faire le témoin E00.
 
 Visa encadrant :            Date :
+
+---
