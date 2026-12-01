@@ -18,6 +18,7 @@ Ouvert le : 2026-12-01
 | 09 | 2026-12-01 | Agent sur poste-01, fichier surveillé, horloges, premiers tests |
 | 10 | 2026-12-01 | Coupure d'Internet et snapshot témoin |
 | 11 | 2026-12-01 | E00 : témoin sans coupure |
+| 12 | 2026-12-01 | E01 : serveur arrêté 1 min (r1) |
 
 ---
 
@@ -511,6 +512,99 @@ Le témoin passe : en fonctionnement normal, la chaîne ne perd et ne double rie
 
 Prochaine étape :
 E01 : serveur arrêté pendant 1 min (H1).
+
+Visa encadrant :            Date :
+
+---
+
+## [p. 12] 2026-12-01 - E01 : serveur arrêté 1 min (r1)
+
+Objectif :
+Tester H1 avec une coupure franche du serveur (arrêt du service wazuh-manager) pendant 1 min.
+
+Hypothèse et prédictions (p. 05 et p. 06) :
+1 min à 20 lignes/s, soit environ 1 200 lignes écrites pendant la coupure.
+- Si H1 est vraie (l'agent garde jusqu'à 5 000 événements) : 0 perdue.
+- Si rien n'est ajouté pendant la coupure (autre version du forum) : presque toutes les lignes de la coupure perdues.
+
+Protocole (protocole v1, p. 06) :
+Retour au snapshot, agent Active, chronyc sources "^* 10.10.10.10" (stratum 10 maintenant que siem-01 n'a plus Internet). Générateur 480 s à 20 lignes/s. Panne lancée par un script sur siem-01 : 120 s d'attente, arrêt du manager, 60 s, redémarrage.
+
+Commandes :
+```
+# siem-01
+R=E01-stop-1min-r1; D=/mnt/hgfs/Labo-Wazuh/results/$R; sudo mkdir -p $D; sudo bash -c "sleep 120; date +%s.%N > $D/panne-debut.txt; systemctl stop wazuh-manager; sleep 60; date +%s.%N > $D/panne-fin.txt; systemctl start wazuh-manager; echo PANNE TERMINEE"
+# poste-01
+timeout -s INT 480 python3 /mnt/hgfs/Labo-Wazuh/outils/gen.py /var/log/testgen/app.log 20 $R
+# après la fin + 2 min
+sudo cp /var/ossec/logs/archives/archives.json $D/      (siem-01)
+cp /var/log/testgen/app.log . ; sudo cp /var/ossec/logs/ossec.log agent-ossec.log
+sha256sum * > SHA256SUMS
+python3 /mnt/hgfs/Labo-Wazuh/outils/compare.py $R archives.json app.log | tee resultat.txt
+```
+
+Résultats bruts :
+dossier [results/E01-stop-1min-r1/](results/E01-stop-1min-r1/) : [resultat.txt](results/E01-stop-1min-r1/resultat.txt), [app.log](results/E01-stop-1min-r1/app.log), [archives.json](results/E01-stop-1min-r1/archives.json), [agent-ossec.log](results/E01-stop-1min-r1/agent-ossec.log), [chrony.txt](results/E01-stop-1min-r1/chrony.txt), [debut.txt](results/E01-stop-1min-r1/debut.txt), [panne-debut.txt](results/E01-stop-1min-r1/panne-debut.txt), [panne-fin.txt](results/E01-stop-1min-r1/panne-fin.txt), [SHA256SUMS](results/E01-stop-1min-r1/SHA256SUMS)
+
+Sortie de compare.py :
+```
+RUN=E01-stop-1min-r1
+écrites            : 9597
+reçues (distinctes): 9004
+perdues            : 593
+   SEQ 3227 à 3819 (593 lignes), écrites entre 1796149330.4 et 1796149360.0 (epoch)
+doublons           : 0
+écart timestamp Wazuh - heure d'écriture : min 0.0 s, médiane 1.1 s, max 81.9 s
+lignes avec un écart > 5 s : 1007
+```
+
+Heures (epoch converties en heure de Paris) :
+
+| Événement | Heure |
+|---|---|
+| début du générateur (debut.txt) | 19:19:28.860 |
+| début de panne, arrêt du manager (panne-debut.txt) | 19:21:21.234 |
+| fin de panne, redémarrage demandé (panne-fin.txt) | 19:22:23.265 |
+| première ligne perdue (SEQ 3227) | 19:22:10.4 |
+| dernière ligne perdue (SEQ 3819) | 19:22:40.0 |
+
+Journal de l'agent pendant l'essai (agent-ossec.log) :
+```
+2026/12/01 19:21:21 wazuh-agentd: ERROR: (1137): Lost connection with manager. Setting lock.
+2026/12/01 19:21:21 wazuh-logcollector: WARNING: Process locked due to agent is offline. Waiting for connection...
+2026/12/01 19:22:11 wazuh-logcollector: WARNING: Target 'agent' message queue is full (1024). Log lines may be lost.
+2026/12/01 19:22:41 wazuh-agentd: INFO: (4102): Connected to the server ([10.10.10.10]:1514/tcp).
+2026/12/01 19:22:41 wazuh-agentd: INFO: Server responded. Releasing lock.
+2026/12/01 19:22:41 wazuh-logcollector: INFO: Agent is now online. Process unlocked, continuing...
+```
+
+Observations :
+- L'agent voit la panne tout de suite : "Lost connection" à 19:21:21, la seconde où le manager est arrêté.
+- 50 s plus tard (19:22:11), le logcollector écrit "message queue is full (1024)". À 20 lignes/s, 1 024 lignes prennent 51,2 s.
+- Les lignes perdues commencent à 19:22:10.4, c'est-à-dire au moment où cette file est pleine, et s'arrêtent à 19:22:40.0, juste avant la reconnexion (19:22:41).
+- Le manager a mis environ 18 s à redémarrer (fin de panne 19:22:23, reconnexion 19:22:41). L'agent est donc resté bloqué 80 s, pas 60.
+- Les lignes écrites entre le début de la panne et le remplissage de la file sont arrivées en retard : 1 007 lignes avec un écart > 5 s, jusqu'à 81,9 s.
+- Aucun doublon.
+- Écart au protocole : la panne a démarré 112 s après le générateur au lieu de 120 s (j'ai validé la commande sur siem-01 quelques secondes avant de lancer le générateur). Sans effet sur la mesure, les heures exactes sont enregistrées.
+- Le journal contient aussi des lignes plus anciennes (17:29, 18:06, 19:18), d'avant l'essai.
+
+Interprétation :
+- H1 telle que formulée est réfutée sur cet essai : avec 1 200 lignes pendant la coupure, bien en dessous de 5 000, on perd déjà 593 lignes.
+- L'autre version ("rien n'est ajouté pendant la coupure") est réfutée aussi : environ 1 000 lignes écrites pendant la coupure ont été gardées puis envoyées au retour.
+- Le mécanisme de H1 (l'agent continue de lire, garde, puis jette les nouvelles) semble juste, mais la limite observée est d'environ 1 024 lignes, pas 5 000. D'après le message du journal, c'est la file du logcollector ("Target 'agent' message queue is full (1024)") qui sature, pas le client_buffer.
+- Vérification du calcul avec cette limite : l'agent est resté bloqué 80 s, soit 1 600 lignes ; 1 600 - 1 024 = 576 perdues prévues, 593 observées.
+- Pour H4 : les lignes gardées pendant la coupure arrivent jusqu'à 82 s après leur écriture, et l'écart est calculé avec le timestamp Wazuh. Ça va dans le sens de H4 (heure de réception), à vérifier dans les champs de l'événement.
+- Un seul essai : à confirmer par les répétitions.
+
+Prochaine étape :
+E01 avec 2 min puis 6 min de coupure. Prédictions écrites avant de lancer les essais (temps de redémarrage d'environ 18 s compris) :
+
+| Coupure | Lignes pendant le blocage | Si limite 5 000 (H1) | Si limite 1 024 (observée) |
+|---|---|---|---|
+| 2 min | environ 2 760 | 0 | environ 1 740 |
+| 6 min | environ 7 560 | environ 2 560 | environ 6 540 |
+
+Ensuite, E03 (client_buffer à 20 000) dira si le client_buffer joue un rôle. Si les résultats confirment la limite de 1 024, je proposerai un protocole v2 avec une variante logcollector.queue_size.
 
 Visa encadrant :            Date :
 
