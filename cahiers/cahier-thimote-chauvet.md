@@ -1,7 +1,5 @@
 # Cahier de labo - Thimoté Chauvet
 
-Équipe : Thimoté Chauvet, Yassine Abbas et Nathan Buonomo
-Autres cahiers : `cahier-yassine-abbas.md`, `cahier-nathan-buonomo.md`
 Sujet : les logs d'un poste quand le SIEM est hors ligne
 Ouvert le : 2026-12-01
 
@@ -132,8 +130,6 @@ Ce que j'en retiens pour le projet :
 - Scheer, Distributed Logging Transport for Unreliable and Lossy Networks (Université de Liège, 2022) : relais syslog sur un routeur 4G, contexte trop éloigné.
 - Articles de blog qui comparent des "log shippers" : pas de mesure, pas de protocole.
 
-Les autres sources retenues (Källqvist et Quach Lam 2012, doc Filebeat, Vector test harness) sont fichées dans les cahiers de Yassine et Nathan.
-
 ---
 
 ## [p. 05] 2026-12-01 - Fiche projet
@@ -160,7 +156,7 @@ Environnement et outils :
 Trois sources clés :
 1. Documentation Wazuh, file de l'agent et localfile (p. 01)
 2. Arnus, 2017 (p. 03)
-3. Källqvist et Quach Lam, 2012 (cahier de Yassine ou de Nathan)
+3. Réponses du forum Wazuh sur l'agent déconnecté (p. 02), comme motivation
 
 Risques et plan de repli :
 - Wazuh trop lourd : on coupe le dashboard pendant les mesures, ou on remplace le SIEM par un serveur rsyslog.
