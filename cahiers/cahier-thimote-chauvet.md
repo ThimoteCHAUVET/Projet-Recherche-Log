@@ -14,6 +14,7 @@ Ouvert le : 2026-12-01
 | 05 | 2026-12-01 | Fiche projet |
 | 06 | 2026-12-01 | Protocole v1 |
 | 07 | 2026-12-01 | Installation des deux VM (Ubuntu, réseau, dossier partagé) |
+| 08 | 2026-12-01 | Installation de Wazuh 4.14.11 sur siem-01 |
 
 ---
 
@@ -298,6 +299,48 @@ L'environnement correspond au protocole v1. Les horloges sont synchronisées pou
 
 Prochaine étape :
 Vérifier le ping dans les deux sens sur 10.10.10.0/24, puis installer Wazuh 4.14 sur siem-01.
+
+Visa encadrant :            Date :
+
+---
+
+## [p. 08] 2026-12-01 - Installation de Wazuh 4.14.11 sur siem-01
+
+Objectif :
+Installer le serveur Wazuh tout-en-un (manager, indexer, dashboard) sur siem-01 et activer l'archivage de tous les événements, comme prévu dans le protocole v1 (p. 06).
+
+Commandes :
+```
+curl -sO https://packages.wazuh.com/4.14/wazuh-install.sh && sudo bash ./wazuh-install.sh -a | tee wazuh-install.log
+```
+puis, après l'incident décrit plus bas, dans une session tmux :
+```
+tmux new -s install
+sudo bash ./wazuh-install.sh -a -o | tee wazuh-install.log
+```
+Activation de l'archivage :
+```
+sudo sed -i 's#<logall_json>no</logall_json>#<logall_json>yes</logall_json>#' /var/ossec/etc/ossec.conf
+sudo systemctl restart wazuh-manager
+```
+
+Résultats bruts :
+results/install/siem-01-wazuh-install.log (sans le mot de passe), siem-01-wazuh-version.txt, siem-01-ossec.conf
+
+Observations :
+- 1re tentative (15:13) : l'assistant annonce Wazuh 4.14.11. L'indexer s'installe, puis à 15:15:58, pendant l'installation du manager, la connexion SSH tombe ("client_loop: send disconnect: Connection reset"). L'installation s'arrête avec la session. Je ne connais pas la cause de la coupure.
+- 2e tentative (15:23) dans tmux, avec -o : l'assistant supprime d'abord le manager et l'indexer installés à moitié ("Installation cleaned").
+- De 15:28 à environ 15:38, rien ne s'affiche. Dans /var/log/wazuh-install.log, apt update réessaie plusieurs fois security.ubuntu.com ("Ign:5 ... noble-security InRelease"). L'installation repart toute seule ensuite.
+- Manager démarré à 15:40:59, Filebeat à 15:41:13, dashboard à 15:47:09, "Installation finished" à 15:49:31.
+- wazuh-control info : WAZUH_VERSION="v4.14.11", WAZUH_REVISION="rc2", WAZUH_TYPE="server".
+- Après modification : ligne 11 <logall>no</logall>, ligne 12 <logall_json>yes</logall_json>.
+- Le mot de passe admin est noté hors du dépôt.
+
+Interprétation :
+Le serveur est installé dans la version prévue. Avec logall_json, tous les événements reçus seront écrits dans /var/ossec/logs/archives/archives.json, pas seulement les alertes : c'est ce qui permettra de compter les lignes reçues. Pour les opérations longues, je passe maintenant par tmux pour ne plus dépendre de la connexion SSH.
+
+Prochaine étape :
+Vérifier l'accès au dashboard et la présence d'archives.json, puis installer l'agent 4.14.11 sur poste-01.
 
 Visa encadrant :            Date :
 
