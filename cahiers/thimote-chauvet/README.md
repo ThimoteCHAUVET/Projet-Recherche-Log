@@ -20,6 +20,7 @@ Ouvert le : 2026-12-01
 | 11 | 2026-12-01 | E00 : témoin sans coupure |
 | 12 | 2026-12-01 | E01 : serveur arrêté 1 min (r1) |
 | 13 | 2026-12-01 | E01 : serveur arrêté 2 min (r1) |
+| 14 | 2026-12-01 | E01 : serveur arrêté 6 min (r1) et bilan de la série E01 |
 
 ---
 
@@ -684,6 +685,94 @@ Interprétation :
 
 Prochaine étape :
 E01 avec 6 min de coupure. Prédictions (déjà écrites en p. 12) : environ 2 560 perdues si la limite est 5 000, environ 6 540 si elle est 1 024.
+
+Visa encadrant :            Date :
+
+---
+
+## [p. 14] 2026-12-01 - E01 : serveur arrêté 6 min (r1) et bilan de la série E01
+
+Objectif :
+Dernière durée de la série E01. Avec 6 min, on dépasse aussi la limite de 5 000 : les deux limites donnent des pertes, mais très différentes.
+
+Prédictions (écrites p. 12, avant l'essai) :
+environ 7 560 lignes pendant le blocage. Limite 5 000 (H1) : environ 2 560 perdues. Limite 1 024 : environ 6 540 perdues.
+
+Protocole :
+Identique à p. 12, avec 360 s de panne et un générateur de 780 s.
+```
+# siem-01
+R=E01-stop-6min-r1; D=/mnt/hgfs/Labo-Wazuh/results/$R; sudo mkdir -p $D; sudo bash -c "sleep 120; date +%s.%N > $D/panne-debut.txt; systemctl stop wazuh-manager; sleep 360; date +%s.%N > $D/panne-fin.txt; systemctl start wazuh-manager; echo PANNE TERMINEE"
+# poste-01
+timeout -s INT 780 python3 /mnt/hgfs/Labo-Wazuh/outils/gen.py /var/log/testgen/app.log 20 $R
+```
+
+Résultats bruts :
+dossier [results/E01-stop-6min-r1/](results/E01-stop-6min-r1/) : [resultat.txt](results/E01-stop-6min-r1/resultat.txt), [app.log](results/E01-stop-6min-r1/app.log), [archives.json](results/E01-stop-6min-r1/archives.json), [agent-ossec.log](results/E01-stop-6min-r1/agent-ossec.log), [chrony.txt](results/E01-stop-6min-r1/chrony.txt), [debut.txt](results/E01-stop-6min-r1/debut.txt), [panne-debut.txt](results/E01-stop-6min-r1/panne-debut.txt), [panne-fin.txt](results/E01-stop-6min-r1/panne-fin.txt), [SHA256SUMS](results/E01-stop-6min-r1/SHA256SUMS)
+
+Sortie de compare.py :
+```
+RUN=E01-stop-6min-r1
+écrites            : 15599
+reçues (distinctes): 9220
+perdues            : 6379
+   SEQ 3281 à 9659 (6379 lignes), écrites entre 1796156579.8 et 1796156898.7 (epoch)
+doublons           : 0
+écart timestamp Wazuh - heure d'écriture : min 0.0 s, médiane 1.2 s, max 372.0 s
+lignes avec un écart > 5 s : 1034
+```
+
+Heures (heure de Paris) :
+
+| Événement | Heure |
+|---|---|
+| début du générateur | 21:20:15.740 |
+| début de panne (arrêt du manager) | 21:22:08.810 |
+| fin de panne (redémarrage demandé) | 21:28:10.293 |
+| première ligne perdue (SEQ 3281) | 21:22:59.8 |
+| dernière ligne perdue (SEQ 9659) | 21:28:18.7 |
+
+Journal de l'agent pendant l'essai :
+```
+2026/12/01 21:22:09 wazuh-agentd: ERROR: (1137): Lost connection with manager. Setting lock.
+2026/12/01 21:22:10 wazuh-logcollector: WARNING: Process locked due to agent is offline. Waiting for connection...
+2026/12/01 21:23:00 wazuh-logcollector: WARNING: Target 'agent' message queue is full (1024). Log lines may be lost.
+2026/12/01 21:24:12 wazuh-syscheckd: WARNING: Process locked due to agent is offline. Waiting for connection...
+2026/12/01 21:28:19 wazuh-agentd: INFO: (4102): Connected to the server ([10.10.10.10]:1514/tcp).
+2026/12/01 21:28:19 wazuh-agentd: INFO: Server responded. Releasing lock.
+2026/12/01 21:28:20 wazuh-logcollector: INFO: Agent is now online. Process unlocked, continuing...
+2026/12/01 21:28:22 wazuh-syscheckd: INFO: Agent is now online. Process unlocked, continuing...
+```
+
+Observations :
+- 6 379 lignes perdues, un seul bloc continu (SEQ 3281 à 9659), aucun doublon.
+- Même enchaînement que p. 12 et 13 : perte de connexion à la seconde de l'arrêt, file pleine (1024) 51 s après, pertes jusqu'à la reconnexion.
+- Redémarrage du manager en 8,7 s (reconnexion 21:28:19). Blocage total du logcollector : environ 371 s.
+- 1 034 lignes arrivées avec plus de 5 s de retard, jusqu'à 372 s.
+- Panne démarrée 113 s après le générateur, comme pour les essais précédents.
+
+Interprétation :
+- La prédiction avec la limite de 1 024 (environ 6 540, calculée avec 18 s de redémarrage) est proche du résultat (6 379). Recalculée avec le vrai temps de blocage (371 s, soit 7 424 lignes), elle donne 7 424 - 1 024 = 6 400, à 21 lignes près.
+- La prédiction de H1 (environ 2 560) est fausse : on perd 2,5 fois plus.
+
+Bilan de la série E01 (serveur arrêté, 20 lignes/s, un essai par durée) :
+
+| Coupure | Blocage réel | Perdues observées | Prévu limite 5 000 (H1) | Prévu limite 1 024 | Lignes en retard (> 5 s) | Écart max |
+|---|---|---|---|---|---|---|
+| 1 min | 80 s | 593 | 0 | 576 | 1 007 | 81,9 s |
+| 2 min | environ 135 s | 1 734 | 0 | environ 1 676 | 1 043 | 137,0 s |
+| 6 min | environ 371 s | 6 379 | environ 2 424 | environ 6 400 | 1 034 | 372,0 s |
+
+(colonnes « prévu » recalculées ici avec le blocage réel ; les prédictions faites avant les essais sont dans les pages 12 à 14)
+
+- H1 est réfutée sur les trois durées : l'agent ne garde pas 5 000 événements pendant une coupure.
+- La version « rien n'est ajouté pendant la coupure » est réfutée aussi : environ 1 000 à 1 040 lignes sont gardées à chaque fois, quelle que soit la durée.
+- Ce qui colle aux trois essais : l'agent continue de lire pendant la coupure, garde environ 1 024 lignes (la file du logcollector citée dans le journal), puis jette les nouvelles jusqu'à la reconnexion. Pertes ≈ débit × durée du blocage - 1 024.
+- Pour H4 : à chaque fois, l'écart maximal est à peu près égal à la durée du blocage. Les lignes gardées sont horodatées à leur réception.
+- Limite : un seul essai par durée. Les écarts entre prévu et observé (17 à 58 lignes, soit 1 à 3 s de génération) sont petits par rapport aux pertes, mais il faudra les répétitions pour mesurer la dispersion.
+
+Prochaine étape :
+E02 (réseau coupé avec nft au lieu d'arrêter le serveur), puis E03 (client_buffer à 20 000), qui dira directement si le client_buffer joue un rôle. Les répétitions viendront ensuite.
 
 Visa encadrant :            Date :
 
