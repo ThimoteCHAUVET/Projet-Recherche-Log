@@ -1,0 +1,25 @@
+== b3 type=blackhole outage=60s rate=10/s rotate=none
+OUTAGE_START 1796115300.596820579
+OUTAGE_END 1796115360.605121989 seq=900
+written=1201 received_unique=741 missing=460 duplicates=0
+missing ranges: [(291, 750, 460)]
+max delivery delay=22.0s
+non-test events: 1
+   1:wazuh-agent:ossec: Agent started: 'agent1->any'.
+-- agent log (warnings/errors/info about server):
+      1 09:54:25 wazuh-agentd[6024] buffer.c:75 at buffer_init(): DEBUG: Agent buffer created.
+      1 09:54:25 wazuh-agentd[6024] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1533/tcp).
+      1 09:54:25 wazuh-agentd[6024] start_agent.c:485 at agent_handshake_to_server(): INFO: (4102): Connected to the server ([127.0.0.1]:1533/tcp).
+      1 09:54:27 wazuh-logcollector[6051] mq_op.c:52 at StartMQWithSpecificOwnerAndPerms(): DEBUG: Connected succesfully to 'queue/sockets/queue' after 0 attempts
+      1 09:54:27 wazuh-logcollector[6051] mq_op.c:53 at StartMQWithSpecificOwnerAndPerms(): DEBUG: (unix_domain) Maximum send buffer set to: '212992'.
+      1 09:55:46 wazuh-agentd[6024] notify.c:118 at run_notify(): WARNING: Server unavailable. Setting lock.
+      1 09:55:46 wazuh-agentd[6024] start_agent.c:92 at connect_server(): INFO: Closing connection to server ([127.0.0.1]:1533/tcp).
+      1 09:55:46 wazuh-agentd[6024] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1533/tcp).
+      1 09:55:47 wazuh-logcollector[6051] wait_op.c:115 at os_wait_primitive(): WARNING: Process locked due to agent is offline. Waiting for connection...
+      1 09:56:06 wazuh-agentd[6024] start_agent.c:485 at agent_handshake_to_server(): INFO: (4102): Connected to the server ([127.0.0.1]:1533/tcp).
+      1 09:56:06 wazuh-agentd[6024] notify.c:120 at run_notify(): INFO: Server responded. Releasing lock.
+-- manager control:
+1796115264.638	LISTEN	1533
+1796115265.583	CONNECT	('127.0.0.1', 40863)
+1796115366.138	CONNECT	('127.0.0.1', 42607)
+sunk=0

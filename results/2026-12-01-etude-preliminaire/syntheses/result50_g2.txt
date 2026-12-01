@@ -1,0 +1,16 @@
+== 5.0 g2 type=blackhole outage=300s rate=10/s
+OUTAGE_START 1796115917.510477986
+OUTAGE_END 1796116217.519183252
+written=3600 received_unique=2650 missing=950 duplicates=0
+missing ranges: [(2651, 3600, 950)]
+max delivery delay=327.3s
+1796115887.516 [hc:2] TLS verification is DISABLED (verification_mode=none).
+1796115887.516 [hc:1] Starting https_client (server=127.0.0.1:27922, agent=001, body compression disabled).
+1796115888.613 [hc:1] Manager settings changed; refreshing the startup data.
+1796115890.709 [hc:2] settings_hash 3be40aedf8df7094b66af1e94c20f09e145bcbbe23f3328c36adff11438b0726 still mismatches after a refresh; holding the baseline until it changes.
+1796115962.790 [hc:0] /control undeliverable (Unreachable) (1/2): (28) Timeout was reached: Connection timed out after 10002 milliseconds.
+1796116050.115 [hc:0] /control undeliverable (Unreachable) (2/2); pausing event production: (28) Timeout was reached: Connection timed out after 10002 milliseconds.
+1796116050.115 PRODUCER_PAUSE=1 reason=(28) Timeout was reached: Connection timed out after 10002 milliseconds
+1796116179.736 [hc:0] /control still undeliverable; event production stays paused.
+1796116255.289 PRODUCER_PAUSE=0 reason=
+1796116487.517 SUMMARY last_seq=3600 logcollector_queue_drops=950 accumulator_drops=0 submitted=2650

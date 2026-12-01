@@ -1,0 +1,20 @@
+== r0c type=none outage=60s rate=10/s rotate=create
+OUTAGE_START 1796115018.040085831
+ROTATE 1796115048.046490253 seq=600
+OUTAGE_END 1796115078.055951853 seq=900
+written=1201 received_unique=1201 missing=0 duplicates=0
+missing ranges: []
+max delivery delay=2.0s
+non-test events: 2
+   1:wazuh-agent:ossec: Agent started: 'agent1->any'.
+   1:logcollector:ossec: File rotated (inode changed): '/tmp/r0c/app.log'.
+-- agent log (warnings/errors/info about server):
+      1 09:49:43 wazuh-agentd[5450] buffer.c:75 at buffer_init(): DEBUG: Agent buffer created.
+      1 09:49:43 wazuh-agentd[5450] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1523/tcp).
+      1 09:49:43 wazuh-agentd[5450] start_agent.c:485 at agent_handshake_to_server(): INFO: (4102): Connected to the server ([127.0.0.1]:1523/tcp).
+      1 09:49:45 wazuh-logcollector[5493] mq_op.c:52 at StartMQWithSpecificOwnerAndPerms(): DEBUG: Connected succesfully to 'queue/sockets/queue' after 0 attempts
+      1 09:49:45 wazuh-logcollector[5493] mq_op.c:53 at StartMQWithSpecificOwnerAndPerms(): DEBUG: (unix_domain) Maximum send buffer set to: '212992'.
+-- manager control:
+1796114982.132	LISTEN	1523
+1796114983.025	CONNECT	('127.0.0.1', 53803)
+sunk=0

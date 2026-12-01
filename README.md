@@ -17,6 +17,7 @@ On travaille avec Wazuh : l'agent 4.14, et si possible le nouvel agent 5.0 pour 
 - `etat-de-l-art.md` : nos notes de lecture
 - `cahiers/` : un cahier de labo par personne (Thimoté, Yassine, Nathan)
 - `results/` : les résultats bruts (on le crée à la première mesure)
+- `outils/` : les scripts de mesure (`banc-preliminaire/` : étude préliminaire faite avec Claude le 2026-12-01)
 
 ## Nos règles
 

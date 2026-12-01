@@ -1,0 +1,26 @@
+== b4 type=blackhole outage=60s rate=10/s rotate=none
+OUTAGE_START 1796115592.487831199
+OUTAGE_END 1796115652.497298548 seq=900
+written=1201 received_unique=1100 missing=101 duplicates=0
+missing ranges: [(291, 391, 101)]
+max delivery delay=72.0s
+non-test events: 1
+   1:wazuh-agent:ossec: Agent started: 'agent1->any'.
+-- agent log (warnings/errors/info about server):
+      1 09:59:17 wazuh-agentd[7040] buffer.c:75 at buffer_init(): DEBUG: Agent buffer created.
+      1 09:59:17 wazuh-agentd[7040] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1534/tcp).
+      1 09:59:17 wazuh-agentd[7040] start_agent.c:485 at agent_handshake_to_server(): INFO: (4102): Connected to the server ([127.0.0.1]:1534/tcp).
+      1 09:59:19 wazuh-logcollector[7050] mq_op.c:52 at StartMQWithSpecificOwnerAndPerms(): DEBUG: Connected succesfully to 'queue/sockets/queue' after 0 attempts
+      1 09:59:19 wazuh-logcollector[7050] mq_op.c:53 at StartMQWithSpecificOwnerAndPerms(): DEBUG: (unix_domain) Maximum send buffer set to: '212992'.
+      1 10:00:03 wazuh-agentd[7040] notify.c:118 at run_notify(): WARNING: Server unavailable. Setting lock.
+      1 10:00:03 wazuh-agentd[7040] wait_op.c:115 at os_wait_primitive(): WARNING: Process locked due to agent is offline. Waiting for connection...
+      1 10:00:03 wazuh-agentd[7040] start_agent.c:92 at connect_server(): INFO: Closing connection to server ([127.0.0.1]:1534/tcp).
+      1 10:00:03 wazuh-agentd[7040] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1534/tcp).
+      1 10:00:05 wazuh-logcollector[7050] wait_op.c:115 at os_wait_primitive(): WARNING: Process locked due to agent is offline. Waiting for connection...
+      1 10:01:12 wazuh-agentd[7040] start_agent.c:485 at agent_handshake_to_server(): INFO: (4102): Connected to the server ([127.0.0.1]:1534/tcp).
+      1 10:01:12 wazuh-agentd[7040] notify.c:120 at run_notify(): INFO: Server responded. Releasing lock.
+-- manager control:
+1796115556.542	LISTEN	1534
+1796115557.478	CONNECT	('127.0.0.1', 53161)
+1796115672.825	CONNECT	('127.0.0.1', 56451)
+sunk=0

@@ -1,0 +1,26 @@
+== st1 type=stall outage=60s rate=10/s rotate=none
+OUTAGE_START 1796114987.360096381
+OUTAGE_END 1796115047.381676023 seq=900
+written=1201 received_unique=981 missing=220 duplicates=0
+missing ranges: [(531, 750, 220)]
+max delivery delay=61.1s
+non-test events: 1
+   1:wazuh-agent:ossec: Agent started: 'agent1->any'.
+-- agent log (warnings/errors/info about server):
+      1 09:49:12 wazuh-agentd[5141] buffer.c:75 at buffer_init(): DEBUG: Agent buffer created.
+      1 09:49:12 wazuh-agentd[5141] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1516/tcp).
+      1 09:49:12 wazuh-agentd[5141] start_agent.c:485 at agent_handshake_to_server(): INFO: (4102): Connected to the server ([127.0.0.1]:1516/tcp).
+      1 09:49:14 wazuh-logcollector[5216] mq_op.c:52 at StartMQWithSpecificOwnerAndPerms(): DEBUG: Connected succesfully to 'queue/sockets/queue' after 0 attempts
+      1 09:49:14 wazuh-logcollector[5216] mq_op.c:53 at StartMQWithSpecificOwnerAndPerms(): DEBUG: (unix_domain) Maximum send buffer set to: '212992'.
+      1 09:50:33 wazuh-agentd[5141] notify.c:118 at run_notify(): WARNING: Server unavailable. Setting lock.
+      1 09:50:33 wazuh-agentd[5141] start_agent.c:92 at connect_server(): INFO: Closing connection to server ([127.0.0.1]:1516/tcp).
+      1 09:50:33 wazuh-agentd[5141] start_agent.c:123 at connect_server(): INFO: Trying to connect to server ([127.0.0.1]:1516/tcp).
+      1 09:50:34 wazuh-logcollector[5216] wait_op.c:115 at os_wait_primitive(): WARNING: Process locked due to agent is offline. Waiting for connection...
+      1 09:50:47 wazuh-agentd[5141] start_agent.c:485 at agent_handshake_to_server(): INFO: (4102): Connected to the server ([127.0.0.1]:1516/tcp).
+      1 09:50:47 wazuh-agentd[5141] notify.c:120 at run_notify(): INFO: Server responded. Releasing lock.
+-- manager control:
+1796114951.573	LISTEN	1516
+1796114952.300	CONNECT	('127.0.0.1', 34175)
+1796115033.317	CONNECT	('127.0.0.1', 52607)
+1796115047.540	DISCONNECT	ConnectionResetError
+sunk=0
