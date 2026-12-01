@@ -1,0 +1,19 @@
+# id	panne	duree_s	action	queue_size	notify_time	time_reconnect	only_future_events	description
+# panne : none | stop (arrêt du manager) | drop (réseau coupé par nft, sans réponse) | sigstop (wazuh-analysisd suspendu, port ouvert)
+# action à mi-panne : none | rot-create | rot-copytruncate | restart-agent
+S0	none	0	none	1024	20	60	yes	Témoin, sans panne
+S1a	stop	15	none	1024	20	60	yes	Arrêt du manager 15 s (sous le seuil de la file)
+S1b	stop	60	none	1024	20	60	yes	Arrêt du manager 60 s (au-dessus du seuil)
+S1c	stop	1800	none	1024	20	60	yes	Arrêt du manager 30 min
+S1q	stop	60	none	220000	20	60	yes	Comme S1b, file du logcollector à 220000
+S1cq	stop	1800	none	220000	20	60	yes	Comme S1c, file du logcollector à 220000
+S2a	drop	30	none	1024	20	60	yes	Réseau coupé 30 s (fin avant la détection attendue)
+S2b	drop	60	none	1024	20	60	yes	Réseau coupé 60 s
+S2c	drop	1800	none	1024	20	60	yes	Réseau coupé 30 min
+S2q	drop	60	none	220000	20	60	yes	Comme S2b, file du logcollector à 220000
+S2k	drop	60	none	1024	5	15	yes	Comme S2b, keep-alive court (notify 5 s, reconnexion 15 s)
+S3c	stop	15	rot-create	1024	20	60	yes	Arrêt 15 s + rotation en mode create à mi-panne
+S3t0	none	60	rot-copytruncate	1024	20	60	yes	Témoin copytruncate sans panne (rotation à 30 s)
+S3t	stop	15	rot-copytruncate	1024	20	60	yes	Arrêt 15 s + rotation en mode copytruncate à mi-panne
+S4	sigstop	60	none	1024	20	60	yes	wazuh-analysisd suspendu 60 s, port 1514 ouvert
+S6	stop	15	restart-agent	1024	20	60	no	Arrêt 15 s + redémarrage de l'agent à mi-panne

@@ -1,0 +1,14 @@
+# /etc/logrotate.d/gen : non utilisé automatiquement pendant les essais (essai.sh fait la rotation lui-même,
+# à un instant connu). Gardé pour documenter l'équivalent logrotate des deux modes testés.
+/var/log/gen/gen.log {
+    rotate 5
+    missingok
+    notifempty
+    nocompress
+    create 0644 root root
+    # Pour le mode copytruncate, remplacer la ligne "create" par :
+    # copytruncate
+    postrotate
+        pkill -HUP -f '/root/banc/gen.py' || true
+    endscript
+}

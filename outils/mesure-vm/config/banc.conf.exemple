@@ -1,0 +1,11 @@
+# Paramètres du banc, lus par essai.sh. Copier en /root/banc/banc.conf et adapter.
+MANAGER_IP=10.10.10.10
+MANAGER_SSH=wazuh-user@10.10.10.10
+SSH_KEY=/root/.ssh/banc_ed25519
+RESULTS_DIR=/root/mesures
+GEN_LOG=/var/log/gen/gen.log
+RATE=20            # lignes par seconde
+WARMUP=120         # secondes de fonctionnement normal avant la panne
+POST=300           # secondes de génération après la fin de la panne
+DRAIN_QUIET=120    # secondes sans nouvelle ligne reçue avant de considérer la remontée terminée
+DRAIN_MAX=1800     # attente maximale de la remontée
