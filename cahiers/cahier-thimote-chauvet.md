@@ -13,6 +13,7 @@ Ouvert le : 2026-12-01
 | 04 | 2026-12-01 | Sources écartées |
 | 05 | 2026-12-01 | Fiche projet |
 | 06 | 2026-12-01 | Protocole v1 |
+| 07 | 2026-12-01 | Installation des deux VM (Ubuntu, réseau, dossier partagé) |
 
 ---
 
@@ -244,6 +245,59 @@ Risques :
 
 Prochaine étape :
 Installer les deux VM et faire le témoin E00.
+
+Visa encadrant :            Date :
+
+---
+
+## [p. 07] 2026-12-01 - Installation des deux VM (Ubuntu, réseau, dossier partagé)
+
+Objectif :
+Préparer l'environnement prévu dans le protocole v1 (p. 06) : deux VM Ubuntu Server reliées par un réseau isolé.
+
+Environnement :
+- Hyperviseur : VMware Workstation (version à noter : Help > About)
+- siem-01 : Ubuntu Server 24.04.5 LTS, noyau 6.8.0-151-generic, 4 vCPU, 8 Go, disque 50 Go sans LVM
+- poste-01 : Ubuntu Server 24.04.5 LTS, noyau 6.8.0-151-generic, 2 vCPU, 2 Go, disque 20 Go sans LVM
+- installation en anglais, clavier français, fuseau Europe/Paris, OpenSSH installé, utilisateur labo
+- paquets ajoutés : open-vm-tools, chrony, nftables (après apt update && apt upgrade)
+
+Réseau :
+
+| VM | ens33 (NAT, DHCP) | ens34 (LAN segment "labo", fixe) |
+|---|---|---|
+| siem-01 | 192.168.142.144/24 | 10.10.10.10/24 |
+| poste-01 | 192.168.142.146/24 | 10.10.10.20/24 |
+
+Le réseau interne a été configuré pendant l'installation (IPv4 manuelle, sans passerelle ni DNS).
+
+Dossier partagé :
+Dossier Labo-Wazuh du PC partagé avec les deux VM (VMware, Options > Shared Folders, Always enabled), monté dans /mnt/hgfs avec cette ligne dans /etc/fstab :
+```
+.host:/ /mnt/hgfs fuse.vmhgfs-fuse defaults,allow_other,nofail 0 0
+```
+
+Commandes de relevé (sur chaque VM) :
+```
+ip a | tee /mnt/hgfs/Labo-Wazuh/results/install/$(hostname)-ip.txt
+{ hostnamectl; uname -r; timedatectl; } | tee /mnt/hgfs/Labo-Wazuh/results/install/$(hostname)-systeme.txt
+```
+
+Résultats bruts :
+results/install/siem-01-ip.txt, siem-01-systeme.txt, poste-01-ip.txt, poste-01-systeme.txt
+
+Observations :
+- La deuxième carte s'appelle ens34 et pas ens37 comme je pensais.
+- Sur poste-01, sudo mount -a a d'abord donné "Error -107 cannot open connection!", et vmware-hgfsclient n'affichait rien. Le dossier partagé n'était pas encore activé dans les réglages VMware de la VM. Après l'avoir activé, vmware-hgfsclient affiche Labo-Wazuh et le montage fonctionne.
+- J'avais d'abord ajouté la ligne fstab sans nofail. Je l'ai corrigée avec sed, parce qu'un partage absent au démarrage aurait pu bloquer le boot.
+- Le copier-coller ne marche pas dans la console VMware d'Ubuntu Server. Je passe par SSH depuis Windows (ssh labo@<adresse ens33>).
+- Les deux VM ont "System clock synchronized: yes" et "NTP service: active" (tant que la carte NAT donne accès à Internet).
+
+Interprétation :
+L'environnement correspond au protocole v1. Les horloges sont synchronisées pour l'instant grâce à Internet. Il faudra configurer chrony avec siem-01 comme référence avant de couper la carte NAT.
+
+Prochaine étape :
+Vérifier le ping dans les deux sens sur 10.10.10.0/24, puis installer Wazuh 4.14 sur siem-01.
 
 Visa encadrant :            Date :
 
