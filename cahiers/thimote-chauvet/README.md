@@ -31,6 +31,10 @@ Ce cahier est le seul document du projet pour ma partie : tout ce qu'il faut pou
 | 19 | 2026-12-02 | E03 : serveur arrêté 6 min avec client_buffer à 20 000 (r1) |
 | 20 | 2026-12-02 | E03b : serveur arrêté 6 min, file du logcollector à 10 000 (r1) |
 | 21 | 2026-12-02 | E03c : serveur arrêté 6 min, file du logcollector à 10 000, client_buffer par défaut (r1) |
+| 22 | 2026-12-02 | Protocole v2 et prédictions pour E04 |
+| 23 | 2026-12-02 | E04-yes : agent redémarré pendant la panne, only-future-events = yes (r1) |
+| 24 | 2026-12-02 | E04-no : agent redémarré pendant la panne, only-future-events = no (r1), bilan de E04 |
+| 25 | 2026-12-02 | E05 et E06 : rotation du fichier, mise en place et prédictions |
 | B | 2026-12-02 | Bilan : pistes et explications écartées jusqu'ici |
 | A | - | Annexes : code de gen.py et compare.py, configurations |
 
@@ -2374,7 +2378,427 @@ Interprétation :
 - Un seul essai : à confirmer par les répétitions.
 
 Prochaine étape :
-Le protocole v1 prévoyait 5 répétitions de chaque cas. Avec les essais ajoutés (E03b, E03c), ça ferait environ 85 essais de 20 à 25 min, beaucoup plus que le temps du projet. Avant de continuer, je réduis le protocole (protocole v2, page suivante), puis je reprends avec E04 (H2).
+Le protocole v1 prévoyait 5 répétitions de chaque cas. Avec les essais ajoutés (E03b, E03c), ça ferait environ 85 essais de 20 à 25 min, beaucoup plus que le temps du projet. Avant de continuer, je réduis le protocole (protocole v2, p. 22), puis je reprends avec E04 (H2).
+
+Visa encadrant :            Date :
+
+---
+
+## [p. 22] 2026-12-02 - Protocole v2 et prédictions pour E04
+
+> **En bref :** le protocole v1 prévoyait 5 répétitions par cas, soit environ 85 essais : impossible dans le temps du projet. Décision : pas de répétition des essais déjà faits, un essai par variante pour la suite (E04, E05, E06). Cette page fixe aussi les prédictions de E04, écrites avant de le lancer.
+
+Pourquoi changer le protocole :
+Avec les essais ajoutés en cours de route (E03b, E03c), le protocole v1 donnerait environ 17 cas × 5 répétitions = 85 essais, dont environ 70 restent à faire. À 20 ou 25 min par essai (retour au snapshot, essai, récupération), ça ferait plus de 25 h, alors que le projet entier en compte 16.
+
+Ce qui change (protocole v2) :
+- les essais déjà faits (E00 à E03c) ne sont pas répétés ; chaque résultat repose sur un seul essai, et ce sera écrit comme une limite dans le rapport
+- pour la suite, un essai par variante : E04 (2 essais), E05 (2 essais), E06 (2 essais), et c'est tout
+- tout le reste du protocole v1 ne change pas : retour au snapshot avant chaque essai, configuration par défaut sauf la variable testée, 20 lignes/s, empreintes avant traitement, prédictions écrites avant l'essai
+- E04 à E06 se font avec la configuration par défaut de l'agent (file du logcollector 1 024, client_buffer 5 000), celle d'un poste normal
+
+| ID | Hypothèse | Ce qu'on fait | Essais |
+|---|---|---|---|
+| E04 | H2 | serveur arrêté 3 min ; agent arrêté de 1 min à 1 min 30 après le début de la panne ; only-future-events à yes, puis à no | 2 |
+| E05 | H3 | coupure 2 min, rotation du fichier à 1 min, en mode create puis copytruncate | 2 |
+| E06 | H3 (témoin) | mêmes rotations sans coupure | 2 |
+
+Les prédictions de E05 et E06 seront écrites avant ces essais, avec ce qu'on aura appris de E04.
+
+Limite à garder en tête : avec un seul essai par cas, on ne connaît pas la dispersion des résultats. Les essais déjà faits montrent tout de même que les calculs tombent juste à quelques dizaines de lignes près, et que les mêmes messages apparaissent toujours dans le journal dans le même ordre, ce qui laisse penser que le comportement est stable.
+
+Visa encadrant :            Date :
+
+### E04 : ce qu'on teste
+
+H2 (p. 05) : un redémarrage de l'agent pendant la coupure fait perdre ce qui attendait en mémoire ; ensuite, les lignes écrites pendant que l'agent était arrêté sont perdues avec only-future-events à yes et récupérées avec no.
+
+Pour comprendre :
+only-future-events est un réglage de chaque fichier surveillé. D'après la documentation, par défaut (yes), quand wazuh-logcollector démarre, il lit les logs écrits à partir de ce moment ; avec no, il lit ceux écrits depuis qu'il a été arrêté (https://documentation.wazuh.com/current/user-manual/reference/ossec-conf/localfile.html). Un membre de l'équipe Wazuh l'explique sur le forum : avec no, l'agent reprend au dernier « marque-page » enregistré quand il a été arrêté (https://groups.google.com/g/wazuh/c/ID1pk4hUYr8/m/s1Ow818OBQAJ). Le marque-page est la position dans le fichier jusqu'où il a lu.
+
+Déroulé prévu (temps comptés depuis le début de la panne) :
+- 0 s : arrêt du manager, l'agent perd la connexion
+- 60 s : arrêt de l'agent sur poste-01 (systemctl stop wazuh-agent)
+- 90 s : redémarrage de l'agent ; le manager est toujours arrêté
+- 180 s : redémarrage du manager, reconnexion quelques secondes après
+- générateur : 120 s avant la panne, 300 s après le retour, soit 600 s en tout
+
+Prédictions pour E04-yes (only-future-events = yes, le défaut), avec ce qu'on sait depuis E01 :
+- de 0 à 51 s : le logcollector garde 1 024 lignes dans sa file ; de 51 à 60 s, la file est pleine, environ 180 lignes jetées
+- à 60 s, l'agent s'arrête : les 1 024 lignes de la file sont en mémoire, elles sont perdues (c'est le cœur de H2). Bilan : environ 1 200 lignes perdues, toutes celles des 60 premières secondes de la panne
+- de 60 à 90 s, l'agent est arrêté : environ 600 lignes écrites ; avec yes, il ne les lira jamais : perdues
+- de 90 s jusqu'à la reconnexion (environ 190 s) : l'agent redémarré n'a pas de serveur, même mécanisme qu'en E01 ; environ 100 s × 20 = 2 000 lignes, 1 024 gardées, environ 980 perdues
+- total prévu : environ 1 200 + 600 + 980, soit environ 2 800 perdues, en trois blocs
+
+Prédictions pour E04-no (only-future-events = no) :
+- les 1 200 lignes des 60 premières secondes sont perdues pareil : elles avaient déjà été lues, donc le marque-page est après elles
+- au redémarrage, l'agent reprend au marque-page et lit les 600 lignes écrites pendant son arrêt ; mais le serveur est toujours absent, donc elles entrent dans la file de 1 024 avec les nouvelles lignes, et la file déborde plus tôt
+- total prévu : environ 2 800 aussi, mais pas les mêmes lignes : les 600 lignes de l'arrêt arrivent, et ce sont des lignes plus tardives (environ 600 de plus à la fin du blocage) qui sont perdues à leur place
+- si au contraire les 600 lignes de l'arrêt manquent aussi avec no, le réglage ne fait pas ce que dit la documentation dans ce cas
+
+Ce qui réfuterait H2 : aucune perte autour de l'arrêt de l'agent (la file survivrait au redémarrage), ou des pertes identiques avec yes et no.
+
+---
+
+## [p. 23] 2026-12-02 - E04-yes : agent redémarré pendant la panne, only-future-events = yes (r1)
+
+> **En bref :** le serveur est arrêté 3 min et, au milieu, on arrête l'agent 30 s. Avec le réglage par défaut, on perd 2 916 lignes : toutes celles écrites entre le début de la panne et le redémarrage de l'agent (celles qui attendaient en mémoire et celles écrites pendant l'arrêt), puis celles qui dépassent la file de 1 024 jusqu'au retour du serveur. H2 se vérifie.
+
+Objectif :
+Tester H2 (p. 05) avec le réglage par défaut. Prédictions et déroulé écrits en p. 22, avant l'essai.
+
+Prédictions (p. 22) :
+environ 2 800 lignes perdues en trois blocs : environ 1 200 pour les 60 premières secondes de la panne (la file en mémoire est perdue à l'arrêt de l'agent), environ 600 pendant les 30 s d'arrêt de l'agent (jamais lues avec yes), environ 980 après le redémarrage (même mécanisme qu'en E01). Les deux premiers blocs se suivent, donc ils devraient apparaître comme un seul bloc dans compare.py.
+
+Protocole :
+Retour au snapshot, configuration par défaut (aucun changement). Trois fenêtres SSH ; dans chacune, `sudo -v` d'abord pour que la demande de mot de passe ne décale pas les heures.
+```
+# fenêtre poste-01 n°2 (arrêt de l'agent), tapée sans Entrée
+R=E04-redemarrage-yes-r1; D=/mnt/hgfs/Labo-Wazuh/results/$R; mkdir -p $D; sudo bash -c "sleep 180; date +%s.%N > $D/agent-arret.txt; systemctl stop wazuh-agent; sleep 30; date +%s.%N > $D/agent-relance.txt; systemctl start wazuh-agent; echo AGENT RELANCE"
+# fenêtre siem-01 (panne de 3 min), tapée sans Entrée
+R=E04-redemarrage-yes-r1; D=/mnt/hgfs/Labo-Wazuh/results/$R; sudo mkdir -p $D; sudo bash -c "sleep 120; date +%s.%N > $D/panne-debut.txt; systemctl stop wazuh-manager; sleep 180; date +%s.%N > $D/panne-fin.txt; systemctl start wazuh-manager; echo PANNE TERMINEE"
+# fenêtre poste-01 n°1
+R=E04-redemarrage-yes-r1
+D=/mnt/hgfs/Labo-Wazuh/results/$R
+mkdir -p $D
+sudo grep -c "only-future-events" /var/ossec/etc/ossec.conf        # affiche 0 : réglage par défaut (yes)
+sudo cp /var/ossec/etc/ossec.conf $D/poste-01-ossec.conf
+chronyc tracking > $D/chrony.txt
+date +%s.%N > $D/debut.txt
+timeout -s INT 600 python3 /mnt/hgfs/Labo-Wazuh/outils/gen.py /var/log/testgen/app.log 20 $R
+```
+Dès que le générateur tourne : Entrée dans la fenêtre siem-01, puis dans la fenêtre poste-01 n°2. Récupération comme en E03 (p. 19), avec ce grep et cet affichage des heures :
+```
+cat debut.txt panne-debut.txt agent-arret.txt agent-relance.txt panne-fin.txt
+grep -E "Lost|lock|Connected to|queue|buffer|flood|SIGNAL|Started" agent-ossec.log | tail -30
+```
+Message de fin du générateur : "RUN=E04-redemarrage-yes-r1 : dernier SEQ écrit = 12022".
+
+Vérification de la configuration : le grep affiche 0, et l'empreinte de poste-01-ossec.conf (79febf22...) est celle de l'installation (p. 09) : configuration par défaut.
+
+Décalage d'horloge relevé juste avant l'essai (chrony.txt) : System time 0.000000001 seconds slow of NTP time, **Stratum 0**, RMS offset 0.000000000 seconds.
+
+Fichiers bruts : gardés sur le PC dans Labo-Wazuh/results/E04-redemarrage-yes-r1/ (app.log, archives.json, agent-ossec.log, poste-01-ossec.conf, chrony.txt, debut.txt, panne-debut.txt, agent-arret.txt, agent-relance.txt, panne-fin.txt, resultat.txt). Empreintes SHA-256 calculées avant tout traitement :
+
+<details><summary>SHA256SUMS de E04-redemarrage-yes-r1</summary>
+
+```
+4bfdbd1a5a113f878ee27a90cd23dc11a39fa75675a72dc0ac84703c5c97611c  agent-arret.txt
+162b6b184752f186755455819884677a72b7f45e095d88c9776c0a7b195bbf1d  agent-ossec.log
+23c81bfa42ba17c9a36e4a960597e15c85376837a3d5f8bb4fc7015f0ee359ec  agent-relance.txt
+7dccea01c5c186805aa48b56de9882b8dc90b78e1c430e13c4be19be7586ba5e  app.log
+1d4afa38b8313258b7099e7f5a666c9ad33377702783ec11bf613f2ea41625d8  archives.json
+e8b4923edd7b5dd3d95a66ed19d64187275c7e9e4aa9e4e63b3ee537efc7bdf6  chrony.txt
+7bd90e793a7debfc4bbac1a00cf171da4bb346db539eba142f051063462dc1a1  debut.txt
+9400cb9f105a30ef9e12a4463f9f7f2cfd70abb70e6cb8432c7aa1d03524544c  panne-debut.txt
+6dd33c4f5d81b9bd2aba46b6c09d00561c21a2979dbef21f6c542be82ecb853d  panne-fin.txt
+79febf22266d686d884b5c361384f3ec5d3c457a0a41b1adc22e5b5d4df2b92f  poste-01-ossec.conf
+```
+
+</details>
+
+Sortie de compare.py :
+```
+RUN=E04-redemarrage-yes-r1
+écrites            : 12022
+reçues (distinctes): 9106
+perdues            : 2916
+   SEQ 2507 à 4433 (1927 lignes), écrites entre 1796209780.8 et 1796209877.1 (epoch)
+   SEQ 5445 à 6433 (989 lignes), écrites entre 1796209927.7 et 1796209977.1 (epoch)
+doublons           : 0
+écart timestamp Wazuh - heure d'écriture : min 0.1 s, médiane 1.3 s, max 102.0 s
+lignes avec un écart > 5 s : 1011
+```
+
+Heures (heure de Paris, temps relatif au début de la panne) :
+
+| Événement | Epoch | Heure | Relatif |
+|---|---|---|---|
+| début du générateur (debut.txt) | 1796209655.522 | 12:07:35.522 | -126,9 s |
+| première ligne perdue du bloc 1 (SEQ 2507) | 1796209780.8 | 12:09:40.8 | -1,6 s |
+| début de panne, arrêt du manager (panne-debut.txt) | 1796209782.412 | 12:09:42.412 | 0 |
+| "message queue is full (1024)" (journal) | - | 12:10:32 | +50 s |
+| arrêt de l'agent (agent-arret.txt) | 1796209844.837 | 12:10:44.837 | +62,4 s |
+| redémarrage de l'agent (agent-relance.txt) | 1796209876.021 | 12:11:16.021 | +93,6 s |
+| dernière ligne perdue du bloc 1 (SEQ 4433) | 1796209877.1 | 12:11:17.1 | +94,7 s |
+| première ligne perdue du bloc 2 (SEQ 5445) | 1796209927.7 | 12:12:07.7 | +145,3 s |
+| "message queue is full (1024)" (journal) | - | 12:12:09 | +147 s |
+| fin de panne, redémarrage du manager (panne-fin.txt) | 1796209963.643 | 12:12:43.643 | +181,2 s |
+| reconnexion de l'agent (journal) | - | 12:12:57 | +195 s |
+| dernière ligne perdue du bloc 2 (SEQ 6433) | 1796209977.1 | 12:12:57.1 | +194,7 s |
+
+Journal de l'agent pendant l'essai (les lignes du 01/12 sont d'avant le snapshot ; 12:05:52 est le démarrage de la VM) :
+```
+2026/12/02 12:09:42 wazuh-agentd: ERROR: (1137): Lost connection with manager. Setting lock.
+2026/12/02 12:09:42 wazuh-logcollector: WARNING: Process locked due to agent is offline. Waiting for connection...
+2026/12/02 12:10:32 wazuh-logcollector: WARNING: Target 'agent' message queue is full (1024). Log lines may be lost.
+2026/12/02 12:10:44 wazuh-logcollector: INFO: (1225): SIGNAL [(15)-(Terminated)] Received. Exit Cleaning...
+2026/12/02 12:10:44 wazuh-syscheckd: INFO: (1225): SIGNAL [(15)-(Terminated)] Received. Exit Cleaning...
+2026/12/02 12:10:44 wazuh-agentd: INFO: (1225): SIGNAL [(15)-(Terminated)] Received. Exit Cleaning...
+2026/12/02 12:10:44 wazuh-execd: INFO: (1225): SIGNAL [(15)-(Terminated)] Received. Exit Cleaning...
+2026/12/02 12:11:16 wazuh-execd: INFO: Started (pid: 2499).
+2026/12/02 12:11:16 wazuh-agentd: INFO: Started (pid: 2508).
+2026/12/02 12:11:17 wazuh-syscheckd: INFO: Started (pid: 2521).
+2026/12/02 12:11:17 wazuh-logcollector: INFO: Started (pid: 2533).
+2026/12/02 12:11:18 wazuh-modulesd: INFO: Started (pid: 2550).
+2026/12/02 12:12:09 wazuh-logcollector: WARNING: Target 'agent' message queue is full (1024). Log lines may be lost.
+2026/12/02 12:12:57 wazuh-agentd: INFO: (4102): Connected to the server ([10.10.10.10]:1514/tcp).
+2026/12/02 12:12:57 wazuh-syscheckd: INFO: Agent is now online. Process unlocked, continuing...
+2026/12/02 12:12:58 wazuh-modulesd: INFO: Agent is now online. Process unlocked, continuing...
+```
+"SIGNAL [(15)-(Terminated)]" est le signal d'arrêt envoyé par systemctl stop ; "Started" marque le redémarrage de chaque programme de l'agent.
+
+Observations :
+- Bloc 1 : 1 927 lignes perdues d'un seul tenant, de 1,6 s avant le début de la panne jusqu'à 1,1 s après le redémarrage de l'agent. Toutes les lignes écrites pendant ces 96 s manquent : celles qui attendaient dans la file avant l'arrêt de l'agent, et celles écrites pendant ses 31 s d'arrêt.
+- Avant l'arrêt de l'agent, le mécanisme est celui de E01 : logcollector en pause, file pleine 50 s après la perte de connexion.
+- Bloc 2 : 989 lignes. Après son redémarrage, l'agent n'a toujours pas de serveur : le logcollector redémarré (12:11:17) remplit de nouveau sa file de 1 024 en 52 s ("queue is full" à 12:12:09), puis jette tout jusqu'à la reconnexion (12:12:57). 49,4 s × 20 = 988 lignes.
+- Les lignes gardées après le redémarrage de l'agent (environ 1 000, écrites entre 12:11:17 et 12:12:07) arrivent à la reconnexion : 1 011 lignes en retard, jusqu'à 102 s.
+- Aucun doublon.
+- Manager redémarré en 13 s (12:12:43.6 à 12:12:57).
+
+Écarts au protocole :
+- La panne a démarré 127 s après le générateur au lieu d'environ 113 s comme d'habitude : j'ai appuyé sur Entrée un peu plus tard. Sans effet, toutes les heures sont enregistrées.
+- chrony n'était pas encore synchronisé quand j'ai relevé chronyc tracking (Stratum 0, même contenu exact qu'en E00, p. 11 : même empreinte e8b4923e...). J'ai lancé l'essai trop vite après le démarrage de poste-01.
+- Le générateur a écrit 12 022 lignes au lieu de 12 000 pour 600 s. gen.py règle son rythme sur l'horloge du système : si chrony a avancé l'horloge d'environ 1,1 s pendant l'essai, gen.py a écrit d'un coup 22 lignes pour « rattraper ». Vérification dans app.log, en cherchant deux lignes consécutives de l'essai séparées de plus de 0,2 s (normalement 0,05 s) ou dans le désordre :
+```
+grep "RUN=E04-redemarrage-yes-r1 " app.log | awk -F'WRITTEN=' '{w=$2+0; if (NR>1 && (w-p>0.2 || w-p<0)) printf "SEQ %d : %.3f -> %.3f (%.3f s)
+", NR, p, w, w-p; p=w}' | head
+```
+```
+SEQ 786 : 1796209694.745 -> 1796209695.884 (1.139 s)
+```
+Un seul saut, de 1,139 s au lieu de 0,05 s, entre les lignes 785 et 786, à 12:08:14.7, soit 39 s après le début du générateur et 88 s avant la panne. L'horloge a donc été avancée d'environ 1,09 s à ce moment-là, et 1,09 s × 20 = 22 lignes, exactement le nombre de lignes en trop. Aucun recul de l'horloge. L'explication est confirmée. (Un premier essai de cette commande sans le grep lisait tout app.log, qui contient aussi les tests de p. 09 et 10 à 5 lignes par seconde : chaque ligne de ces tests sortait. Le grep ne garde que les lignes de cet essai.)
+- Conséquence : seul debut.txt a été relevé avant la correction ; le temps entre le début du générateur et la panne est donc surestimé d’environ 1 s (126,9 s mesurés, environ 125,8 s en réalité). Tous les événements de la panne (lignes perdues, arrêt et redémarrage de l'agent, journal) ont eu lieu après la correction, sur une horloge juste. Le comptage des lignes perdues, fait par numéro SEQ, n'est pas touché.
+- Pour la suite : attendre que `chronyc tracking` affiche un stratum différent de 0 (11 en temps normal) avant de lancer un essai.
+
+Pour comprendre :
+Quand on arrête l'agent, ses programmes s'arrêtent proprement ("Exit Cleaning"), mais ce qu'ils avaient en mémoire vive disparaît : la file de 1 024 lignes du logcollector, et ce qui attendait dans agentd. Au redémarrage, avec only-future-events à yes, le logcollector se place à la fin du fichier et ne lit que ce qui est écrit à partir de ce moment. Les lignes écrites pendant l'arrêt sont toujours dans app.log sur le poste, mais l'agent ne revient jamais en arrière pour les lire.
+
+Interprétation :
+- H2 est vérifiée pour le réglage par défaut : le redémarrage de l'agent fait perdre tout ce qui attendait en mémoire, et les lignes écrites pendant l'arrêt ne sont jamais lues.
+- Calcul : du début de la panne au redémarrage de l'agent, 93,6 s × 20 = 1 872 lignes, plus environ 32 lignes écrites juste avant la panne et environ 22 juste après le redémarrage : 1 926 prévues pour le bloc 1, 1 927 observées.
+- Les 32 lignes d'avant la panne : en E01, elles n'étaient pas perdues, elles attendaient dans agentd et partaient au retour du serveur. Ici, l'arrêt de l'agent les a effacées avec le reste. Les 22 lignes d'après le redémarrage : écrites pendant la seconde où le logcollector démarrait, avant qu'il se place à la fin du fichier. Ces deux explications sont probables, je ne les ai pas vérifiées.
+- Prédiction de p. 22 (environ 2 800) : juste à 4 % près ; l'écart vient des durées réelles (panne-arrêt 62 s au lieu de 60, arrêt 31 s au lieu de 30) et des lignes autour des deux bords du bloc 1.
+- Pour H4 : l'écart maximal est de 102 s seulement, alors que la panne dure 3 min, parce que les lignes les plus anciennes de la panne ont été perdues : il ne reste que celles gardées après le redémarrage de l'agent.
+
+Prochaine étape :
+E04-no : même essai avec only-future-events à no pour le fichier app.log. Prédictions (p. 22, détaillées ici avec les durées de cet essai) :
+- bloc perdu du début de la panne à l'arrêt de l'agent : environ 1 250 lignes (62 s) + environ 32 avant la panne, car ces lignes avaient déjà été lues et le marque-page est après elles
+- les environ 620 lignes écrites pendant l'arrêt de l'agent sont lues au redémarrage et ne manquent pas
+- après le redémarrage, ces 620 lignes prennent de la place dans la file de 1 024 : elle déborde environ 20 s après le redémarrage au lieu de 52 s, et on perd jusqu'à la reconnexion environ 620 lignes de plus qu'ici dans le bloc 2
+- total à peu près le même qu'ici (environ 2 900), mais pas les mêmes lignes
+
+Visa encadrant :            Date :
+
+---
+
+## [p. 24] 2026-12-02 - E04-no : agent redémarré pendant la panne, only-future-events = no (r1), et bilan de E04
+
+> **En bref :** même essai que E04-yes, avec only-future-events à no. Les lignes écrites pendant l'arrêt de l'agent sont bien relues au redémarrage, mais comme le serveur est toujours absent, elles prennent la place d'autres lignes dans la file de 1 024. Au total on perd autant (2 912 contre 2 916), mais pas les mêmes lignes. C'est ce que prévoyait la p. 23.
+
+Objectif :
+Deuxième moitié du test de H2 : est-ce que only-future-events à no récupère les lignes écrites pendant l'arrêt de l'agent ?
+
+Prédictions (écrites p. 23, avant l'essai) :
+- bloc perdu du début de la panne à l'arrêt de l'agent : environ 1 250 lignes + environ 32 avant la panne
+- les environ 620 lignes écrites pendant l'arrêt de l'agent sont lues au redémarrage et ne manquent pas
+- la file de 1 024 déborde environ 20 s après le redémarrage au lieu de 52 s, et le bloc 2 compte environ 620 lignes de plus qu'en E04-yes
+- total à peu près le même qu'en E04-yes (environ 2 900), mais pas les mêmes lignes
+
+Protocole :
+Comme E04-yes (p. 23), avec R=E04-redemarrage-no-r1, après avoir attendu que chrony soit synchronisé (`chronyc tracking` : Stratum 11). Un seul changement de configuration, sur poste-01, après le retour au snapshot :
+```
+sudo sed -i 's#<location>/var/log/testgen/app.log</location>#&\n    <only-future-events>no</only-future-events>#' /var/ossec/etc/ossec.conf
+sudo grep -n -B2 -A2 "testgen" /var/ossec/etc/ossec.conf
+sudo systemctl restart wazuh-agent
+sleep 10; sudo tail -5 /var/ossec/logs/ossec.log
+sudo cp /var/ossec/etc/ossec.conf $D/poste-01-ossec.conf
+```
+Le `&` dans la commande sed remet le texte trouvé, et `\n` ajoute un retour à la ligne : la nouvelle option se place juste sous la ligne location. Résultat du grep :
+```
+204-  <localfile>
+205-    <log_format>syslog</log_format>
+206:    <location>/var/log/testgen/app.log</location>
+207-    <only-future-events>no</only-future-events>
+208-  </localfile>
+```
+Aucune erreur dans le journal après le redémarrage. Message de fin du générateur : "RUN=E04-redemarrage-no-r1 : dernier SEQ écrit = 12000" (12 000 lignes pour 600 s, cette fois sans recalage d'horloge).
+
+Décalage d'horloge relevé juste avant l'essai (chrony.txt) : System time 0.000024888 seconds fast of NTP time, Stratum 11, RMS offset 0.000081531 seconds.
+
+Fichiers bruts : gardés sur le PC dans Labo-Wazuh/results/E04-redemarrage-no-r1/ (app.log, archives.json, agent-ossec.log, poste-01-ossec.conf, chrony.txt, debut.txt, panne-debut.txt, agent-arret.txt, agent-relance.txt, panne-fin.txt, resultat.txt). Empreintes SHA-256 calculées avant tout traitement :
+
+<details><summary>SHA256SUMS de E04-redemarrage-no-r1</summary>
+
+```
+5fcb32b122b309e19f93e1e6c0566e4909c669f0a6535417c9f061c77ed2f395  agent-arret.txt
+b11f6287b3c3e5c3ea4f9de1b19237db61e34db1e81fd986a509776980b43949  agent-ossec.log
+7be40d5bb897606557f827073b49a0389b63f1a20c2d03946262968b964e4001  agent-relance.txt
+1bf5c53063f6bc196ce14319cba2127cea5bb67acb118c5e013c2eff96746bf7  app.log
+f3c8782c0e0f0e15a65452bcabf3ea756ef0b5e47920d52321911f435ec7ae6f  archives.json
+07f85bf3c07d06f0a2b5145efc1a0c6b82f19c7f8412d5cbb674ea1b112bef55  chrony.txt
+10d5a24116a7a7afe8f24bc6f490775648745092f2b306da9f523d6486d7d416  debut.txt
+e1c6722260800920d1abc6cd3e62d1829857e2d503c8f535bd1b0734a73974eb  panne-debut.txt
+a353090bf48ed27552a1936e93e92b6ebd2b344b77e8d6d280056775f389e749  panne-fin.txt
+d9ece2347dd60b956262edf789f8715ee7e6a89064c8b53978f2f8cbb8860bc2  poste-01-ossec.conf
+```
+
+</details>
+
+L'empreinte de poste-01-ossec.conf (d9ece234...) est différente de celle de la configuration par défaut (79febf22...) : c'est bien le fichier modifié.
+
+Sortie de compare.py :
+```
+RUN=E04-redemarrage-no-r1
+écrites            : 12000
+reçues (distinctes): 9088
+perdues            : 2912
+   SEQ 2211 à 3451 (1241 lignes), écrites entre 1796211052.9 et 1796211114.9 (epoch)
+   SEQ 4470 à 6140 (1671 lignes), écrites entre 1796211165.8 et 1796211249.3 (epoch)
+doublons           : 0
+écart timestamp Wazuh - heure d'écriture : min 0.0 s, médiane 1.2 s, max 136.4 s
+lignes avec un écart > 5 s : 1018
+```
+
+Heures (heure de Paris, temps relatif au début de la panne) :
+
+| Événement | Epoch | Heure | Relatif |
+|---|---|---|---|
+| début du générateur (debut.txt) | 1796210942.356 | 12:29:02.356 | -112,0 s |
+| première ligne perdue du bloc 1 (SEQ 2211) | 1796211052.9 | 12:30:52.9 | -1,4 s |
+| début de panne, arrêt du manager (panne-debut.txt) | 1796211054.322 | 12:30:54.322 | 0 |
+| "message queue is full (1024)" (journal) | - | 12:31:44 | +50 s |
+| dernière ligne perdue du bloc 1 (SEQ 3451) | 1796211114.9 | 12:31:54.9 | +60,6 s |
+| arrêt de l'agent (agent-arret.txt) | 1796211116.002 | 12:31:56.002 | +61,7 s |
+| redémarrage de l'agent (agent-relance.txt) | 1796211147.170 | 12:32:27.170 | +92,8 s |
+| première ligne perdue du bloc 2 (SEQ 4470) | 1796211165.8 | 12:32:45.8 | +111,5 s |
+| "message queue is full (1024)" (journal) | - | 12:32:47 | +113 s |
+| fin de panne, redémarrage du manager (panne-fin.txt) | 1796211235.641 | 12:33:55.641 | +181,3 s |
+| reconnexion de l'agent (journal) | - | 12:34:07 | +193 s |
+| dernière ligne perdue du bloc 2 (SEQ 6140) | 1796211249.3 | 12:34:09.3 | +195,0 s |
+
+Journal de l'agent pendant l'essai (12:23:40 : démarrage de la VM ; 12:27:47 et 12:27:48 : redémarrage de l'agent après le changement de configuration) :
+```
+2026/12/02 12:30:54 wazuh-agentd: ERROR: (1137): Lost connection with manager. Setting lock.
+2026/12/02 12:30:54 wazuh-logcollector: WARNING: Process locked due to agent is offline. Waiting for connection...
+2026/12/02 12:31:44 wazuh-logcollector: WARNING: Target 'agent' message queue is full (1024). Log lines may be lost.
+2026/12/02 12:31:56 wazuh-logcollector: INFO: (1225): SIGNAL [(15)-(Terminated)] Received. Exit Cleaning...
+2026/12/02 12:31:56 wazuh-syscheckd: INFO: (1225): SIGNAL [(15)-(Terminated)] Received. Exit Cleaning...
+2026/12/02 12:31:56 wazuh-agentd: INFO: (1225): SIGNAL [(15)-(Terminated)] Received. Exit Cleaning...
+2026/12/02 12:31:56 wazuh-execd: INFO: (1225): SIGNAL [(15)-(Terminated)] Received. Exit Cleaning...
+2026/12/02 12:32:27 wazuh-execd: INFO: Started (pid: 3540).
+2026/12/02 12:32:27 wazuh-agentd: INFO: Started (pid: 3548).
+2026/12/02 12:32:28 wazuh-syscheckd: INFO: Started (pid: 3563).
+2026/12/02 12:32:29 wazuh-logcollector: INFO: Started (pid: 3576).
+2026/12/02 12:32:29 wazuh-modulesd: INFO: Started (pid: 3592).
+2026/12/02 12:32:47 wazuh-logcollector: WARNING: Target 'agent' message queue is full (1024). Log lines may be lost.
+2026/12/02 12:34:07 wazuh-agentd: INFO: (4102): Connected to the server ([10.10.10.10]:1514/tcp).
+2026/12/02 12:34:08 wazuh-syscheckd: INFO: Agent is now online. Process unlocked, continuing...
+2026/12/02 12:34:09 wazuh-modulesd: INFO: Agent is now online. Process unlocked, continuing...
+```
+
+Observations :
+- Bloc 1 : 1 241 lignes, de 1,4 s avant la panne jusqu'à 1,1 s avant l'arrêt de l'agent. Contrairement à E04-yes, il s'arrête **avant** l'arrêt de l'agent.
+- Les 1 018 lignes suivantes (SEQ 3452 à 4469) sont arrivées. Elles ont été écrites pendant la dernière seconde avant l'arrêt de l'agent, pendant ses 31 s d'arrêt, et pendant les 18,6 s qui suivent son redémarrage. Ce sont exactement les 1 018 lignes arrivées en retard.
+- Après le redémarrage, la file de 1 024 est pleine au bout de 18 s ("queue is full" à 12:32:47, logcollector démarré à 12:32:29), contre 52 s en E04-yes.
+- Bloc 2 : 1 671 lignes, de 12:32:45.8 jusqu'à la reconnexion (12:34:07 à 12:34:09). 83,5 s × 20 = 1 670.
+- Aucun doublon : les lignes relues au redémarrage n'avaient pas été envoyées avant, il n'y a pas de double envoi.
+- L'écart maximal monte à 136 s (contre 102 s en E04-yes) : les lignes les plus anciennes qui arrivent sont celles écrites juste avant l'arrêt de l'agent.
+- Manager redémarré en 11 s. Panne démarrée 112 s après le générateur.
+
+Interprétation :
+- Toutes les prédictions de p. 23 se vérifient : bloc 1 de 1 241 lignes (environ 1 280 prévues), lignes de l'arrêt relues, file pleine 18 s après le redémarrage (environ 20 s prévues), bloc 2 plus gros de 682 lignes (environ 620 prévues), total 2 912 (environ 2 900 prévues).
+- Avec no, l'agent reprend bien au marque-page : les lignes écrites pendant son arrêt sont relues. Le marque-page est juste après la dernière ligne lue avant l'arrêt : les lignes déjà lues et en attente dans la file (bloc 1) sont perdues, celles de la toute dernière seconde, pas encore lues, sont relues.
+- Mais tant que le serveur ne répond pas, relire ces lignes ne fait que déplacer la perte : elles remplissent la file de 1 024 à la place de lignes plus récentes, qui sont jetées.
+
+Bilan de E04 (H2) :
+
+| | E04-yes (p. 23) | E04-no (p. 24) |
+|---|---|---|
+| lignes de la file perdues à l'arrêt de l'agent | oui (bloc 1) | oui (bloc 1) |
+| lignes écrites pendant l'arrêt de l'agent | perdues | relues et envoyées |
+| file pleine après le redémarrage | au bout de 52 s | au bout de 18 s |
+| bloc 2 | 989 | 1 671 |
+| total perdu | 2 916 | 2 912 |
+| écart maximal | 102 s | 136 s |
+
+- H2 est vérifiée sur ses deux points : un redémarrage de l'agent pendant la coupure efface ce qui attendait en mémoire, et les lignes écrites pendant l'arrêt sont perdues avec yes et relues avec no.
+- Nuance que H2 ne prévoyait pas : quand le serveur est toujours injoignable au redémarrage, no ne réduit pas le total des pertes, il change seulement quelles lignes sont perdues (les plus récentes au lieu de celles de l'arrêt).
+- Ce que je n'ai pas testé : un redémarrage de l'agent alors que le serveur répond (cas d'un poste qu'on redémarre pendant une journée normale). Là, avec no, les lignes de l'arrêt devraient partir tout de suite sans rien chasser ; avec yes, elles seraient perdues. C'est probablement le cas où le réglage no est vraiment utile.
+- Un seul essai par variante (protocole v2).
+
+Prochaine étape :
+E05 et E06 (H3, rotation du fichier). Prédictions en p. 25.
+
+Visa encadrant :            Date :
+
+---
+
+## [p. 25] 2026-12-02 - E05 et E06 : rotation du fichier, mise en place et prédictions
+
+> **En bref :** avant de tester la rotation (H3), j'écris comment on la provoque et ce que j'attends. Point important trouvé en préparant : d'après le forum Wazuh, le logcollector ne vérifie qu'une fois toutes les 64 s si un fichier a été tourné ou vidé. Les prédictions tournent autour de ce délai.
+
+Pour comprendre :
+Sur un vrai système, logrotate remplace régulièrement les fichiers de log pour qu'ils ne grossissent pas sans fin. Deux façons de faire, qu'on teste toutes les deux :
+- **create** : app.log est renommé en app.log.1, puis un nouvel app.log vide est créé. Le programme qui écrit doit être prévenu pour écrire dans le nouveau fichier ; ici, logrotate envoie le signal SIGHUP à gen.py, qui rouvre app.log (annexe A1).
+- **copytruncate** : app.log est copié dans app.log.1, puis vidé sur place. Le programme qui écrit n'a rien à faire, il continue d'écrire dans le même fichier. Défaut connu : les lignes écrites entre la copie et le vidage sont perdues. La documentation de Filebeat (un autre agent de logs) le dit : copier puis vider peut faire perdre des événements écrits après la copie et avant le vidage (https://www.elastic.co/guide/en/beats/filebeat/7.14/file-log-rotation.html).
+
+Ce qu'on sait du logcollector (forum Wazuh, réponse de 2021, https://groups.google.com/g/wazuh/c/fp5VssdY-UU) : il garde les fichiers ouverts, et ne vérifie que toutes les 64 s (option interne logcollector.vcheck_files) s'ils ont été vidés ou tournés. Si la taille du fichier est plus petite que la position où il en est, il considère que le fichier a été vidé ; si le numéro d'identité du fichier (inode) a changé, il considère qu'il a été remplacé.
+
+Changement d'ordre par rapport au protocole v2 :
+Je fais E06 (rotation sans panne) avant E05 (rotation pendant la panne). E06 sert de témoin : il vérifie que la rotation et le générateur marchent bien, et montre l'effet de la rotation seule. Sans lui, on ne saurait pas si un résultat de E05 vient de la rotation ou de la panne.
+
+Mise en place (sur poste-01, après chaque retour au snapshot, car le snapshot ne contient pas ces fichiers) :
+```
+sudo tee /etc/labo-rotation-create.conf > /dev/null <<'EOF'
+/var/log/testgen/app.log {
+    su labo labo
+    rotate 1
+    nocompress
+    create 0644 labo labo
+    postrotate
+        pkill -HUP -f "^python3 .*gen.py"
+    endscript
+}
+EOF
+sudo tee /etc/labo-rotation-copytruncate.conf > /dev/null <<'EOF'
+/var/log/testgen/app.log {
+    su labo labo
+    rotate 1
+    nocompress
+    copytruncate
+}
+EOF
+```
+- `su labo labo` : app.log et son dossier appartiennent à l'utilisateur labo ; sans cette ligne, logrotate refuse de travailler dans un dossier qui n'appartient pas à root.
+- `rotate 1` : on garde un seul ancien fichier (app.log.1) ; `nocompress` : pas de compression, pour que compare.py puisse le lire.
+- `pkill -HUP -f "^python3 .*gen.py"` : envoie SIGHUP au seul processus python de gen.py. Le `^python3` est important : la commande timeout qui lance gen.py contient aussi "gen.py" dans sa ligne de commande, et si elle recevait SIGHUP, elle arrêterait le générateur.
+
+La rotation est lancée à la main au bon moment par une commande programmée, avec un fichier d'état à part pour ne pas toucher à la rotation normale du système, et sa sortie détaillée (-v) est gardée :
+```
+sudo logrotate -f -v -s /tmp/labo-logrotate.state /etc/labo-rotation-create.conf > $D/logrotate.txt 2>&1
+```
+Comparaison : compare.py lit les deux fichiers, l'ancien et le nouveau : `compare.py $R archives.json app.log.1 app.log`.
+
+Déroulé :
+- E06 (sans panne) : générateur 300 s, rotation 120 s après son début
+- E05 (avec panne) : générateur 540 s ; panne du manager de 120 s, commencée 120 s après le début du générateur ; rotation 60 s après le début de la panne
+- configuration par défaut de l'agent (file du logcollector 1 024, client_buffer 5 000)
+
+Prédictions pour E06-create :
+- après la rotation, gen.py écrit dans le nouvel app.log, mais le logcollector lit encore l'ancien fichier (qu'il a gardé ouvert) jusqu'à sa prochaine vérification, au plus 64 s plus tard
+- s'il lit ensuite le nouveau fichier depuis le début : **0 perte**, mais les lignes écrites entre la rotation et la vérification arrivent en retard (jusqu'à 64 s)
+- s'il se place à la fin du nouveau fichier : ces lignes sont perdues, jusqu'à 64 s × 20 = 1 280
+
+Prédictions pour E06-copytruncate :
+- quelques lignes perdues au moment de la rotation (écrites entre la copie et le vidage, sans doute moins d'une seconde, donc moins de 20)
+- ensuite, même délai de détection (au plus 64 s) ; s'il relit le fichier vidé depuis le début, 0 autre perte et des lignes en retard
+- si le logcollector ne voit pas le vidage, il attend que le fichier dépasse son ancienne position, ce qui prendrait plusieurs minutes : on perdrait toutes les lignes jusqu'à la fin de l'essai
+
+Prédictions pour E05 (create et copytruncate) :
+- H3 (p. 05) dit qu'une rotation pendant la coupure fait perdre les lignes pas encore lues du fichier tourné. Mais E01 a montré que pendant la panne, le logcollector continue de lire et jette ce qui dépasse 1 024 lignes : au moment de la rotation (60 s après le début de la panne, file pleine depuis environ 51 s), il n'y a presque plus de lignes non lues dans l'ancien fichier
+- je m'attends donc aux mêmes pertes qu'en E01 pour la même durée de blocage (débit × blocage - 1 024, environ 1 700 pour 2 min), plus l'effet propre à chaque mode vu en E06
+- si la rotation ajoute nettement plus de pertes que ça, H3 est vérifiée dans sa forme de départ
 
 Visa encadrant :            Date :
 
@@ -2393,6 +2817,7 @@ Récapitulatif des idées abandonnées au fil des essais, avec la page où chacu
 | La perte du début de E02 a une taille fixe | mon interprétation après E02 2 min | 730 lignes puis 489 : elle suit la taille du tampon TCP, qui varie | p. 18 |
 | C'est le client_buffer qui limite (avec les réglages par défaut) | documentation Wazuh, H1 | avec 20 000 places au lieu de 5 000, on perd exactement autant ; en agrandissant la file du logcollector à la place, on ne perd plus rien | p. 19 et 20 |
 | Agrandir seulement la file du logcollector suffit | mon hypothèse après E03b | avec le client_buffer par défaut, il déborde au retour du serveur : 2 424 pertes | p. 21 |
+| only-future-events à no évite les pertes d'un redémarrage de l'agent | H2, documentation Wazuh | les lignes de l'arrêt sont relues, mais si le serveur est toujours absent elles prennent la place d'autres lignes : 2 912 pertes contre 2 916 | p. 24 |
 | Les pertes ont lieu pendant la coupure | H1 | quand le client_buffer est la limite, elles ont lieu au retour du serveur, quand tout repart d'un coup | p. 21 |
 
 Les sources lues mais écartées sont expliquées en p. 04.
@@ -2578,6 +3003,7 @@ Changements par essai (faits après le retour au snapshot, jamais enregistrés d
 | E03 | queue_size du client_buffer 5000 → 20000 (sed, p. 19) |
 | E03b | comme E03, plus `logcollector.queue_size=10000` ajouté à /var/ossec/etc/local_internal_options.conf (p. 20) |
 | E03c | seulement `logcollector.queue_size=10000` dans local_internal_options.conf, client_buffer laissé à 5000 (p. 21) |
+| E04-no | `<only-future-events>no</only-future-events>` ajouté dans le bloc localfile de app.log (p. 24) |
 
 ### A4. Configuration du serveur (siem-01)
 
