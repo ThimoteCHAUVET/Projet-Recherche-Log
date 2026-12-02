@@ -100,7 +100,11 @@ foreach ($e in $etapes) {
       "sata0.present"="TRUE"; "sata0:0.present"="TRUE"; "sata0:0.deviceType"="cdrom-image"; "sata0:0.fileName"=$ISO;
       "sata0:1.present"="TRUE"; "sata0:1.deviceType"="cdrom-image"; "sata0:1.fileName"=$SEED;
       "ethernet0.virtualDev"="vmxnet3"; "ethernet1.virtualDev"="vmxnet3"; "bios.bootOrder"="hdd,cdrom";
-      "svga.present"="TRUE"; "mks.enable3d"="FALSE"; "floppy0.present"="FALSE" })
+      "svga.present"="TRUE"; "pciBridge0.present"="TRUE";
+      "pciBridge4.present"="TRUE"; "pciBridge4.virtualDev"="pcieRootPort"; "pciBridge4.functions"="8";
+      "pciBridge5.present"="TRUE"; "pciBridge5.virtualDev"="pcieRootPort"; "pciBridge5.functions"="8";
+      "pciBridge6.present"="TRUE"; "pciBridge6.virtualDev"="pcieRootPort"; "pciBridge6.functions"="8";
+      "pciBridge7.present"="TRUE"; "pciBridge7.virtualDev"="pcieRootPort"; "pciBridge7.functions"="8"; "mks.enable3d"="FALSE"; "floppy0.present"="FALSE" })
     Log "VM poste-01 creee"
   }
   "installation" {
