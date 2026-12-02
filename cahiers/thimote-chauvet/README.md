@@ -9,7 +9,7 @@ Ce cahier est le seul document du projet pour ma partie : tout ce qu'il faut pou
 
 | Page | Date | Titre |
 |---|---|---|
-| - | - | Le projet en bref, le trajet d'une ligne de log, les pistes écartées, le glossaire (juste après ce sommaire) |
+| - | - | Le projet en bref, le trajet d'une ligne de log, le glossaire (juste après ce sommaire) |
 | 01 | 2026-12-01 | Fiche de lecture : documentation Wazuh (file de l'agent, localfile) |
 | 02 | 2026-12-01 | Fiche de lecture : réponses du forum Wazuh sur l'agent déconnecté |
 | 03 | 2026-12-01 | Fiche de lecture : Arnus (2017) |
@@ -29,6 +29,7 @@ Ce cahier est le seul document du projet pour ma partie : tout ce qu'il faut pou
 | 17 | 2026-12-02 | E02 : réseau coupé 2 min (r1), mesure du tampon TCP |
 | 18 | 2026-12-02 | E02 : réseau coupé 6 min (r1) et bilan de la série E02 |
 | 19 | 2026-12-02 | E03 : serveur arrêté 6 min avec client_buffer à 20 000 (r1) |
+| B | 2026-12-02 | Bilan : pistes et explications écartées jusqu'ici |
 | A | - | Annexes : code de gen.py et compare.py, configurations |
 
 
@@ -40,17 +41,9 @@ Un **SIEM** est un serveur qui rassemble les journaux (les « logs ») de toutes
 
 **La méthode :** deux machines virtuelles (un serveur Wazuh, un poste avec l'agent). Un petit programme écrit sur le poste des lignes numérotées (1, 2, 3...) à vitesse fixe. On provoque une panne, puis on regarde quels numéros manquent côté serveur, lesquels sont arrivés deux fois, et avec quel retard.
 
-**Ce qu'on a trouvé au 2 décembre** (un seul essai par cas pour l'instant, les répétitions restent à faire) :
-- Sans panne, rien ne se perd (E00, p. 11).
-- Serveur arrêté : l'agent met de côté environ 1 024 lignes, puis jette toutes les suivantes jusqu'au retour du serveur. À 20 lignes par seconde, ça ne fait que 51 s de marge. Pour 6 min de panne, environ 6 400 lignes perdues (E01, p. 12 à 14).
-- Réseau coupé sans prévenir : même chose, et en plus 490 à 730 lignes perdues au tout début, parties dans une connexion qui ne répondait plus (E02, p. 15 à 18).
-- Agrandir la réserve de l'agent dont parle la documentation (client_buffer, de 5 000 à 20 000) ne change rien. La vraie limite est une autre file, de 1 024 lignes, peu documentée (E03, p. 19).
-- Les lignes gardées arrivent avec l'heure de réception, pas l'heure où elles ont été écrites : jusqu'à 6 min de décalage dans le SIEM.
-- Aucun doublon dans aucun essai.
-
 ## Le trajet d'une ligne de log
 
-Pour suivre les résultats, il faut avoir en tête les étapes que traverse une ligne entre le poste et le serveur. Les noms en `wazuh-...` sont les programmes qui composent l'agent et le serveur.
+Pour suivre les essais, il faut avoir en tête les étapes que traverse une ligne entre le poste et le serveur. Les noms en `wazuh-...` sont les programmes qui composent l'agent et le serveur.
 
 ```
 POSTE-01 (le poste surveillé)
@@ -58,12 +51,12 @@ POSTE-01 (le poste surveillé)
       |
       v
   wazuh-logcollector : lit le fichier ligne par ligne
-      |   file d'attente interne de 1 024 lignes        <- pertes de E01, E02 (2e bloc) et E03
+      |   file d'attente interne du logcollector
       v
   wazuh-agentd : prépare l'envoi vers le serveur
       |   client_buffer : 5 000 événements, envoyés à 500 par seconde au maximum
       v
-  tampon d'envoi TCP du système (Send-Q)                <- pertes du début de E02
+  tampon d'envoi TCP du système (Send-Q)
       |
       |   réseau privé "labo", TCP port 1514
       v
@@ -73,19 +66,6 @@ SIEM-01 (le serveur)
       v
   /var/ossec/logs/archives/archives.json : tout ce qui a été reçu
 ```
-
-## Pistes et explications écartées
-
-| Piste | D'où elle venait | Pourquoi on l'a écartée | Page |
-|---|---|---|---|
-| L'agent garde jusqu'à 5 000 lignes pendant une panne (H1) | documentation Wazuh | on perd des lignes dès 1 min de panne (593), bien avant 5 000 lignes | p. 12 à 14 |
-| Pendant une panne, l'agent ne garde rien | forum Wazuh, 2021 | environ 1 000 lignes sont gardées puis envoyées à chaque essai | p. 12 |
-| Si le réseau revient vite, TCP renvoie tout et rien n'est perdu | ma prédiction pour E02 | 731 lignes perdues pour 1 min de coupure | p. 16 |
-| L'agent ne réagit qu'au retour du réseau | mon explication après E02 1 min | à 2 et 6 min, il réagit au bout d'environ 60 s, réseau encore coupé | p. 17 |
-| La perte du début de E02 a une taille fixe | mon interprétation après E02 2 min | 730 lignes puis 489 : elle suit la taille du tampon TCP, qui varie | p. 18 |
-| C'est le client_buffer qui limite | documentation Wazuh, H1 | avec 20 000 places au lieu de 5 000, on perd exactement autant | p. 19 |
-
-Les sources lues mais écartées sont expliquées en p. 04.
 
 ## Glossaire
 
@@ -121,7 +101,7 @@ Les sources lues mais écartées sont expliquées en p. 04.
 | SHA-256 | Empreinte d'un fichier : un code qui change complètement si un seul caractère du fichier change. Sert à prouver qu'il n'a pas été modifié. |
 | Hypothèse réfutable | Hypothèse qui fait une prédiction précise, qu'une expérience peut contredire. |
 | Témoin | Essai sans panne, pour vérifier que le dispositif lui-même ne perd rien. |
-| Blocage | Temps pendant lequel l'agent n'a pas de connexion au serveur (souvent un peu plus long que la panne, le temps que le serveur redémarre). |
+| Blocage | Temps pendant lequel l'agent n'a pas de connexion au serveur. Il peut être plus long que la panne, le temps que le serveur redémarre. |
 | Médiane | Valeur du milieu : la moitié des lignes a un écart plus petit, l'autre moitié plus grand. |
 | r1, r2... | Numéro de répétition d'un essai. |
 
@@ -2117,6 +2097,24 @@ E03b : même essai que E03 (client_buffer à 20 000, serveur arrêté 6 min), av
 Visa encadrant :            Date :
 
 ---
+
+## [Bilan] 2026-12-02 - Pistes et explications écartées jusqu'ici
+
+Récapitulatif des idées abandonnées au fil des essais, avec la page où chacune est discutée.
+
+| Piste | D'où elle venait | Pourquoi on l'a écartée | Page |
+|---|---|---|---|
+| L'agent garde jusqu'à 5 000 lignes pendant une panne (H1) | documentation Wazuh | on perd des lignes dès 1 min de panne (593), bien avant 5 000 lignes | p. 12 à 14 |
+| Pendant une panne, l'agent ne garde rien | forum Wazuh, 2021 | environ 1 000 lignes sont gardées puis envoyées à chaque essai | p. 12 |
+| Si le réseau revient vite, TCP renvoie tout et rien n'est perdu | ma prédiction pour E02 | 731 lignes perdues pour 1 min de coupure | p. 16 |
+| L'agent ne réagit qu'au retour du réseau | mon explication après E02 1 min | à 2 et 6 min, il réagit au bout d'environ 60 s, réseau encore coupé | p. 17 |
+| La perte du début de E02 a une taille fixe | mon interprétation après E02 2 min | 730 lignes puis 489 : elle suit la taille du tampon TCP, qui varie | p. 18 |
+| C'est le client_buffer qui limite | documentation Wazuh, H1 | avec 20 000 places au lieu de 5 000, on perd exactement autant | p. 19 |
+
+Les sources lues mais écartées sont expliquées en p. 04.
+
+---
+
 
 ## [Annexes]
 
