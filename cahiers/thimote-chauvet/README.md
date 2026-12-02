@@ -21,6 +21,8 @@ Ouvert le : 2026-12-01
 | 12 | 2026-12-01 | E01 : serveur arrêté 1 min (r1) |
 | 13 | 2026-12-01 | E01 : serveur arrêté 2 min (r1) |
 | 14 | 2026-12-01 | E01 : serveur arrêté 6 min (r1) et bilan de la série E01 |
+| 15 | 2026-12-01 | E02 : prédictions avant les essais (réseau coupé) |
+| 16 | 2026-12-02 | E02 : réseau coupé 1 min (r1) |
 
 ---
 
@@ -773,6 +775,118 @@ Bilan de la série E01 (serveur arrêté, 20 lignes/s, un essai par durée) :
 
 Prochaine étape :
 E02 (réseau coupé avec nft au lieu d'arrêter le serveur), puis E03 (client_buffer à 20 000), qui dira directement si le client_buffer joue un rôle. Les répétitions viendront ensuite.
+
+Visa encadrant :            Date :
+
+---
+
+## [p. 15] 2026-12-01 - E02 : prédictions avant les essais (réseau coupé)
+
+Objectif :
+Écrire ce que j'attends de E02 avant de le lancer. Dans E02, le serveur reste allumé : on jette en silence les paquets du poste vers le port 1514 avec nft. L'agent n'est pas prévenu, contrairement à E01 où le manager fermait la connexion.
+
+Mise en œuvre prévue (sur poste-01, dans une 2e fenêtre SSH) :
+```
+nft add table inet labo
+nft add chain inet labo out '{ type filter hook output priority 0; }'
+nft add rule inet labo out tcp dport 1514 drop
+# ... durée de la coupure ...
+nft delete table inet labo
+```
+
+Réglages de l'agent concernés (results/install/poste-01-ossec.conf) :
+notify_time 20, time-reconnect 60, client_buffer queue_size 5000.
+
+Ce qui change par rapport à E01 :
+Dans E01, l'agent a vu la panne dans la seconde ("Lost connection"). Ici, il ne peut s'en rendre compte qu'en ne recevant plus de réponse du serveur. Avec notify_time à 20 s et time-reconnect à 60 s, je m'attends à ce qu'il mette entre 20 et 60 s à réagir. Pendant ce temps, il continue d'envoyer dans une connexion qui ne passe plus.
+
+Prédictions :
+1. Si H1 était vraie (limite de 5 000) : 0 perte pour 1 et 2 min.
+2. Avec ce qu'on a observé en E01 (limite d'environ 1 024 une fois l'agent bloqué) :
+   - si la coupure est plus courte que le temps de réaction de l'agent, la connexion TCP n'est jamais déclarée morte : TCP renvoie les données au retour du réseau, on ne perd rien, mais les lignes arrivent en retard ;
+   - si l'agent réagit avant la fin de la coupure, les lignes envoyées dans la connexion morte avant sa réaction sont perdues (jusqu'à 60 s × 20 = 1 200 lignes), en plus des pertes au-delà de 1 024 pendant le blocage.
+3. Dans tous les cas, l'écart maximal d'horodatage devrait être d'environ la durée de la coupure (H4).
+
+Ce que je regarderai :
+- le moment où l'agent écrit "Lost connection" ou "Server unavailable" par rapport au début de la coupure
+- où se trouvent les lignes perdues : au début de la coupure (connexion morte) ou après le remplissage de la file (1 024)
+
+Essais prévus : E02-reseau-1min-r1, puis 2 min et 6 min.
+
+Visa encadrant :            Date :
+
+---
+
+## [p. 16] 2026-12-02 - E02 : réseau coupé 1 min (r1)
+
+Objectif :
+Premier essai de coupure réseau silencieuse (prédictions en p. 15).
+
+Protocole :
+Retour au snapshot, agent Active, chrony "^* 10.10.10.10". Test de nft avant l'essai (table inet test créée puis supprimée : OK). Générateur 480 s à 20 lignes/s dans une fenêtre SSH, coupure dans une 2e fenêtre sur poste-01 :
+```
+R=E02-reseau-1min-r1; D=/mnt/hgfs/Labo-Wazuh/results/$R; mkdir -p $D; sudo bash -c "sleep 120; date +%s.%N > $D/panne-debut.txt; nft add table inet labo; nft add chain inet labo out '{ type filter hook output priority 0; }'; nft add rule inet labo out tcp dport 1514 drop; echo COUPURE EN COURS; sleep 60; date +%s.%N > $D/panne-fin.txt; nft delete table inet labo; echo PANNE TERMINEE"
+```
+Récupération, empreintes et comparaison comme pour E01.
+
+Résultats bruts :
+dossier [results/E02-reseau-1min-r1/](results/E02-reseau-1min-r1/) : [resultat.txt](results/E02-reseau-1min-r1/resultat.txt), [app.log](results/E02-reseau-1min-r1/app.log), [archives.json](results/E02-reseau-1min-r1/archives.json), [agent-ossec.log](results/E02-reseau-1min-r1/agent-ossec.log), [chrony.txt](results/E02-reseau-1min-r1/chrony.txt), [debut.txt](results/E02-reseau-1min-r1/debut.txt), [panne-debut.txt](results/E02-reseau-1min-r1/panne-debut.txt), [panne-fin.txt](results/E02-reseau-1min-r1/panne-fin.txt), [SHA256SUMS](results/E02-reseau-1min-r1/SHA256SUMS)
+
+Sortie de compare.py :
+```
+RUN=E02-reseau-1min-r1
+écrites            : 9600
+reçues (distinctes): 8869
+perdues            : 731
+   SEQ 2215 à 2945 (731 lignes), écrites entre 1796198746.6 et 1796198783.1 (epoch)
+doublons           : 0
+écart timestamp Wazuh - heure d'écriture : min 0.0 s, médiane 1.1 s, max 26.4 s
+lignes avec un écart > 5 s : 448
+```
+
+Heures (heure de Paris) :
+
+| Événement | Heure |
+|---|---|
+| début du générateur | 09:03:55.868 |
+| début de la coupure (règle nft ajoutée) | 09:05:47.847 |
+| fin de la coupure (table nft supprimée) | 09:06:47.865 |
+| première ligne perdue (SEQ 2215) | 09:05:46.6 |
+| dernière ligne perdue (SEQ 2945) | 09:06:23.1 |
+
+Journal de l'agent pendant l'essai (les lignes du 01/12 sont d'avant le snapshot) :
+```
+2026/12/02 08:59:42 wazuh-agentd: INFO: (4102): Connected to the server ([10.10.10.10]:1514/tcp).
+2026/12/02 09:06:47 wazuh-agentd: WARNING: Partial write to server: message framing may be corrupted, reconnecting.
+2026/12/02 09:06:48 wazuh-agentd: ERROR: (1137): Lost connection with manager. Setting lock.
+2026/12/02 09:06:48 wazuh-agentd: INFO: Trying to connect to server ([10.10.10.10]:1514/tcp).
+2026/12/02 09:06:48 wazuh-agentd: INFO: (4102): Connected to the server ([10.10.10.10]:1514/tcp).
+2026/12/02 09:06:48 wazuh-agentd: INFO: Server responded. Releasing lock.
+```
+
+Observations :
+- Pendant toute la minute de coupure, l'agent n'a rien écrit dans son journal : pas de "Lost connection", pas de "Server unavailable", pas de "Process locked", pas de "message queue is full".
+- Il ne réagit qu'à 09:06:47, la seconde où le réseau revient : "Partial write to server ... reconnecting", puis perte de connexion et reconnexion dans la même seconde (09:06:48).
+- 731 lignes perdues, un seul bloc : écrites entre 1,2 s avant le début de la coupure et 35,3 s après.
+- Les lignes écrites pendant la fin de la coupure (de 09:06:23 à 09:06:47, environ 25 s, environ 490 lignes) ne sont pas perdues : elles arrivent en retard (448 lignes avec un écart > 5 s, max 26,4 s).
+- Aucun doublon.
+- Panne démarrée 112 s après le générateur.
+
+Interprétation :
+- Mes prédictions de p. 15 sont fausses toutes les deux : TCP n'a pas tout renvoyé (731 perdues) et l'agent n'a pas réagi entre 20 et 60 s (il n'a réagi qu'au retour du réseau).
+- H1 (0 perte prévue) est encore réfutée, mais pour une autre raison qu'en E01 : ici les pertes ne viennent pas d'une file pleine.
+- Les lignes perdues sont celles envoyées au début de la coupure, avec environ 1 s de décalage (le temps normal d'acheminement, médiane 1,1 s) : les dernières lignes écrites avant la coupure partaient au moment où elle a commencé.
+- Mon explication, à vérifier : l'agent a continué d'écrire dans la connexion TCP. Le système a gardé ces données dans le tampon d'envoi de la connexion tant qu'il y avait de la place (environ 36 s de lignes). Une fois ce tampon plein, l'agent n'a plus pu écrire et a gardé les lignes suivantes chez lui (dans son client_buffer, 5 000 places). Au retour du réseau, il a détecté l'écriture partielle et ouvert une nouvelle connexion : ce qui était dans le tampon de l'ancienne connexion a été perdu, ce qui était chez lui a été envoyé.
+- Si c'est juste, le client_buffer joue ici un rôle, contrairement à E01 où l'agent était bloqué.
+- Pour H4 : l'écart maximal (26,4 s) correspond aux lignes gardées pendant la fin de la coupure, horodatées à leur réception.
+
+Prochaine étape :
+E02 avec 2 min, en ajoutant une mesure pour tester mon explication : relever toutes les 5 s la file d'envoi de la connexion TCP (Send-Q, avec ss) pendant l'essai.
+Prédictions si mon explication est juste (environ 2 400 lignes écrites pendant la coupure) :
+- pertes à peu près égales à celles de 1 min (environ 730), puisque la taille du tampon TCP ne dépend pas de la durée
+- le reste (environ 1 670 lignes) gardé par l'agent et arrivé en retard, jusqu'à environ 2 min
+- Send-Q qui monte au début de la coupure puis reste bloqué à une valeur fixe
+Si les pertes sont proportionnelles à la durée (environ 1 460 pour 2 min), mon explication est fausse.
 
 Visa encadrant :            Date :
 
