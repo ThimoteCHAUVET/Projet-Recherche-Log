@@ -17,6 +17,8 @@ Ce dossier contient tout ce qu'il faut pour monter le banc et lancer les essais 
 | `scenarios.tsv` | la liste des scénarios et leurs réglages | |
 | `config/` | modèles de configuration de l'agent, exemple de `banc.conf`, logrotate | |
 
+Pour monter le banc sous VMware Workstation Pro sans passer par l'interface, voir `vmware/README.md`.
+
 Toutes les commandes ci-dessous sont à lancer en root (`sudo -i`), sauf mention contraire.
 Noter dans le cahier chaque commande lancée et chaque écart à cette procédure.
 

@@ -1,0 +1,38 @@
+#cloud-config
+# Installation automatique (autoinstall) d'Ubuntu Server 24.04.5 pour la VM poste-01.
+# Mêmes choix que le mode d'emploi : Ubuntu Server (pas minimisé), nom d'hôte poste-01, OpenSSH, aucun snap,
+# noyau GA 6.8.0-149-generic. @HASH@ est remplacé par l'empreinte du mot de passe de l'utilisateur banc.
+autoinstall:
+  version: 1
+  locale: fr_FR.UTF-8
+  keyboard: {layout: fr}
+  timezone: Etc/UTC
+  source: {id: ubuntu-server}
+  identity:
+    hostname: poste-01
+    username: banc
+    realname: banc
+    password: "@HASH@"
+  ssh:
+    install-server: true
+    allow-pw: true
+  kernel:
+    package: linux-generic
+  network:
+    version: 2
+    ethernets:
+      toutes:
+        match: {name: "en*"}
+        dhcp4: true
+        optional: true
+  storage:
+    layout: {name: direct}
+  packages: [git, open-vm-tools]
+  snaps: []
+  updates: security
+  shutdown: reboot
+  late-commands:
+    - echo 'banc ALL=(ALL) NOPASSWD: ALL' > /target/etc/sudoers.d/banc && chmod 0440 /target/etc/sudoers.d/banc
+    # Noyau GA 6.8.0-149-generic, seul noyau gardé (voir README du dossier vmware)
+    - curtin in-target -- bash -c 'apt-get update && apt-get install -y linux-image-6.8.0-149-generic linux-modules-6.8.0-149-generic linux-modules-extra-6.8.0-149-generic > /root/noyau.log 2>&1 && echo OK-149 >> /root/noyau.log || echo ECHEC-149 >> /root/noyau.log'
+    - curtin in-target -- bash -c 'if grep -q OK-149 /root/noyau.log; then for p in $(dpkg-query -W -f="\${Package}\n" "linux-image-*" "linux-modules-*" "linux-generic*" "linux-image-generic*" "linux-headers-*" | grep -v 6.8.0-149); do echo "purge $p"; done >> /root/noyau.log; DEBIAN_FRONTEND=noninteractive apt-get purge -y $(dpkg-query -W -f="\${Package}\n" "linux-image-*" "linux-modules-*" "linux-generic*" "linux-image-generic*" "linux-headers-*" | grep -v 6.8.0-149) >> /root/noyau.log 2>&1; apt-mark hold linux-image-6.8.0-149-generic linux-modules-6.8.0-149-generic >> /root/noyau.log; update-grub >> /root/noyau.log 2>&1; fi'

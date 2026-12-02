@@ -14,6 +14,7 @@ Ouvert le : 2026-12-01
 | 03 | 2026-12-01 | Proposition de protocole v1 (brouillon pour la séance 2) |
 | 04 | 2026-12-01 | Écart entre la doc et le comportement réel : ma H1 réfutée par l'étude préliminaire de Thimoté |
 | 05 | 2026-12-01 | Protocole v2 : versions figées, hypothèses, prévisions chiffrées, plan d'expériences et outils de mesure |
+| 06 | 2026-12-02 | Montage du banc sous VMware et E10 (essai de rodage, avant visa) |
 
 ---
 
@@ -502,3 +503,43 @@ Prochaine étape :
 Faire relire le protocole v2 par Thimoté et Nathan et le faire valider par l'encadrant. Ensuite, monter les deux VM en suivant le mode d'emploi, et lancer E10.
 
 Visa encadrant :            Date :
+
+---
+
+## [p. 06] 2026-12-02 - Montage du banc sous VMware et E10 (essai de rodage, avant visa)
+
+Objectif :
+Monter les deux VM du protocole v2 sur mon PC et lancer E10 (S0, S1b, S2b) pour vérifier la chaîne de mesure.
+
+Statut :
+Essai de rodage. Le protocole v2 n'a pas encore été relu par Thimoté et Nathan ni visé par l'encadrant : E10 sert à vérifier les outils, ses résultats ne comptent pas dans les conclusions tant que le protocole n'est pas validé.
+
+Protocole (version utilisée) :
+Protocole v2 (p. 05), avec les écarts ci-dessous.
+
+Environnement (versions, commandes) :
+- Hôte : PC Windows, VMware Workstation Pro (version relevée dans `journal.txt` au lancement).
+- Images téléchargées le 2026-12-01 et vérifiées le 2026-12-02 :
+  - `wazuh-4.14.11.ova` (5 717 852 160 octets), SHA512 `407652ec…3b87918b6c8`, identique à `wazuh-4.14.11.ova.sha512` de packages.wazuh.com ;
+  - `ubuntu-24.04.5-live-server-amd64.iso` (4 080 486 400 octets), SHA256 `97f3d7ff…5c4fd3f5`, identique à `SHA256SUMS` de releases.ubuntu.com.
+- Montage automatisé par `outils/mesure-vm/vmware/` (mode d'emploi dans `vmware/README.md`), lancé avec `lancer-banc.bat`.
+
+Écarts au protocole v2 (à faire valider avec le reste) :
+1. VMware Workstation Pro au lieu de VirtualBox. La synchronisation d'heure de VMware est coupée dans les `.vmx` et dans les VM, l'horloge matérielle est en UTC. Le réseau virtuel n'est pas celui de VirtualBox : la détection d'une coupure et les pertes avant détection (HD) peuvent différer.
+2. Ubuntu installé par autoinstall, avec les mêmes choix que l'installation à la main.
+3. Noyau 6.8.0-149-generic gardé seul (autres noyaux et métapaquets `linux-generic*` purgés) au lieu de `apt-mark hold linux-generic` plus choix dans GRUB.
+4. Manager configuré par ssh depuis le poste, sur le réseau NAT, avant l'instantané `base-v2`.
+5. Mots de passe du dashboard et de l'indexeur non changés ; celui de `wazuh-user` changé.
+
+Résultats bruts (fichiers dans results/) :
+À venir.
+
+Observations :
+À venir.
+
+Interprétation :
+À venir.
+
+Prochaine étape :
+Vérifier E10 contre les conditions de passage à E11 (p. 05, plan d'expériences).
+
