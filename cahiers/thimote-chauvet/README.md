@@ -30,6 +30,7 @@ Ce cahier est le seul document du projet pour ma partie : tout ce qu'il faut pou
 | 18 | 2026-12-02 | E02 : réseau coupé 6 min (r1) et bilan de la série E02 |
 | 19 | 2026-12-02 | E03 : serveur arrêté 6 min avec client_buffer à 20 000 (r1) |
 | 20 | 2026-12-02 | E03b : serveur arrêté 6 min, file du logcollector à 10 000 (r1) |
+| 21 | 2026-12-02 | E03c : serveur arrêté 6 min, file du logcollector à 10 000, client_buffer par défaut (r1) |
 | B | 2026-12-02 | Bilan : pistes et explications écartées jusqu'ici |
 | A | - | Annexes : code de gen.py et compare.py, configurations |
 
@@ -2243,6 +2244,142 @@ Visa encadrant :            Date :
 
 ---
 
+## [p. 21] 2026-12-02 - E03c : serveur arrêté 6 min, file du logcollector à 10 000, client_buffer par défaut (r1)
+
+> **En bref :** même essai que E03b, mais avec le client_buffer laissé à sa valeur normale (5 000). On perd 2 424 lignes. Au retour du serveur, le logcollector relâche d'un coup les 7 400 lignes qu'il avait gardées, et le client_buffer, trop petit, déborde. Pour ne rien perdre, il faut que les deux files soient assez grandes.
+
+Objectif :
+Savoir si agrandir la file du logcollector suffit sur une configuration normale. En E03b, on avait changé deux réglages (file du logcollector à 10 000 et client_buffer à 20 000) ; ici on ne garde que le premier. Ajout au protocole v1, comme E03b.
+
+Prédictions (écrites p. 20, avant l'essai) :
+- si le client_buffer se vide assez vite au retour (500 par seconde) : 0 perte, comme E03b
+- s'il déborde parce que 7 400 lignes arrivent d'un coup dans 5 000 places : pertes juste après la reconnexion, et un message de client_buffer plein dans le journal de l'agent
+
+Protocole :
+Retour au snapshot, démarrage de siem-01 puis poste-01. Sur poste-01, un seul changement (pas de sed : le client_buffer reste à 5 000) :
+```
+R=E03c-lcq10000-6min-r1
+D=/mnt/hgfs/Labo-Wazuh/results/$R
+mkdir -p $D
+echo "logcollector.queue_size=10000" | sudo tee -a /var/ossec/etc/local_internal_options.conf
+sudo grep -n "queue_size" /var/ossec/etc/ossec.conf /var/ossec/etc/local_internal_options.conf
+sudo systemctl restart wazuh-agent
+sleep 10; sudo tail -5 /var/ossec/logs/ossec.log
+sudo cp /var/ossec/etc/ossec.conf $D/poste-01-ossec.conf
+sudo cp /var/ossec/etc/local_internal_options.conf $D/
+```
+Puis le même déroulé qu'en E03 et E03b (p. 19 et 20) : panne de 360 s sur siem-01, générateur de 780 s, récupération. Seul le grep final change (le mot "full" retiré, il faisait remonter des lignes sans rapport, voir p. 20) :
+```
+grep -E "Lost|lock|Connected to|queue|buffer|flood" agent-ossec.log | tail -20
+```
+Message de fin du générateur : "RUN=E03c-lcq10000-6min-r1 : dernier SEQ écrit = 15600".
+
+Vérification de la configuration : l'empreinte de poste-01-ossec.conf (79febf22...) est exactement celle du fichier relevé à l'installation (p. 09). La configuration de l'agent est donc celle du snapshot, client_buffer à 5 000. L'empreinte de local_internal_options.conf (780f7b0d...) est la même qu'en E03b : même option, même valeur.
+
+Décalage d'horloge relevé juste avant l'essai (chronyc tracking, chrony.txt) : System time 0.000071558 seconds fast of NTP time, Stratum 11, RMS offset 0.000082847 seconds.
+
+Fichiers bruts : gardés sur le PC dans Labo-Wazuh/results/E03c-lcq10000-6min-r1/ (app.log, archives.json, agent-ossec.log, poste-01-ossec.conf, local_internal_options.conf, chrony.txt, debut.txt, panne-debut.txt, panne-fin.txt, resultat.txt). Empreintes SHA-256 calculées avant tout traitement :
+
+<details><summary>SHA256SUMS de E03c-lcq10000-6min-r1</summary>
+
+```
+dbe02369fb7d67946c6bff9d8ddba47482e70b267680dbf91ce3d57a68a9ae42  agent-ossec.log
+32a0a1adc60bbbea644ba75644608e8bc9b49c77c9690455580e05fb99225dde  app.log
+29c6a1a60b0c0429fdbe09caa9f0c710cb9a29326b91ce40efea12bcd8a3cc53  archives.json
+8240c37a794bc78623376e74fcd60e643c656f55e4bfd119d9450695787b5d5f  chrony.txt
+00b403c3f657d22aa08f4b7f8ed853464b5aac8c36f4680a3d67ffccf4ae46c0  debut.txt
+780f7b0d084d512819378b14a41e06c2b39585e78eee49933fffaac5a4baa8f0  local_internal_options.conf
+3e78dba5b46a6de76642b184f9b2fb39e69932ed50a5d869bfe98089987e1d69  panne-debut.txt
+a09018f9653d536a5594fc4bd492866fe8c7bd20d8fe166ddc3da7ab459d7e4e  panne-fin.txt
+79febf22266d686d884b5c361384f3ec5d3c457a0a41b1adc22e5b5d4df2b92f  poste-01-ossec.conf
+```
+
+</details>
+
+Sortie de compare.py :
+```
+RUN=E03c-lcq10000-6min-r1
+écrites            : 15600
+reçues (distinctes): 13176
+perdues            : 2424
+   SEQ 7242 à 7421 (180 lignes), écrites entre 1796208698.9 et 1796208707.9 (epoch)
+   SEQ 7423 à 7885 (463 lignes), écrites entre 1796208708.0 et 1796208731.1 (epoch)
+   SEQ 7887 à 8354 (468 lignes), écrites entre 1796208731.2 et 1796208754.5 (epoch)
+   SEQ 8356 à 8817 (462 lignes), écrites entre 1796208754.6 et 1796208777.7 (epoch)
+   SEQ 8819 à 9277 (459 lignes), écrites entre 1796208777.8 et 1796208800.7 (epoch)
+   SEQ 9279 à 9657 (379 lignes), écrites entre 1796208800.8 et 1796208819.7 (epoch)
+   SEQ 9685 à 9697 (13 lignes), écrites entre 1796208821.1 et 1796208821.7 (epoch)
+doublons           : 0
+écart timestamp Wazuh - heure d'écriture : min 0.1 s, médiane 1.7 s, max 372.0 s
+lignes avec un écart > 5 s : 5138
+```
+
+Heures (heure de Paris) :
+
+| Événement | Epoch | Heure |
+|---|---|---|
+| début du générateur (debut.txt) | 1796208336.860 | 11:45:36.860 |
+| début de panne, arrêt du manager (panne-debut.txt) | 1796208450.374 | 11:47:30.374 |
+| première ligne perdue (SEQ 7242) | 1796208698.9 | 11:51:38.9 |
+| fin de panne, redémarrage demandé (panne-fin.txt) | 1796208812.642 | 11:53:32.642 |
+| dernière ligne perdue du gros bloc (SEQ 9657) | 1796208819.7 | 11:53:39.7 |
+| reconnexion de l'agent (journal) | - | 11:53:40 |
+| dernière ligne perdue (SEQ 9697) | 1796208821.7 | 11:53:41.7 |
+
+Journal de l'agent (les lignes du 01/12 sont d'avant le snapshot ; 11:44:10 est le démarrage de la VM, 11:44:53 le redémarrage de l'agent après le changement) :
+```
+2026/12/02 11:44:10 wazuh-agentd: INFO: (4102): Connected to the server ([10.10.10.10]:1514/tcp).
+2026/12/02 11:44:53 wazuh-agentd: INFO: (4102): Connected to the server ([10.10.10.10]:1514/tcp).
+2026/12/02 11:47:30 wazuh-agentd: ERROR: (1137): Lost connection with manager. Setting lock.
+2026/12/02 11:47:31 wazuh-logcollector: WARNING: Process locked due to agent is offline. Waiting for connection...
+2026/12/02 11:49:55 wazuh-syscheckd: WARNING: Process locked due to agent is offline. Waiting for connection...
+2026/12/02 11:53:40 wazuh-agentd: INFO: (4102): Connected to the server ([10.10.10.10]:1514/tcp).
+2026/12/02 11:53:40 wazuh-agentd: INFO: Server responded. Releasing lock.
+2026/12/02 11:53:41 wazuh-logcollector: INFO: Agent is now online. Process unlocked, continuing...
+2026/12/02 11:53:41 wazuh-agentd: WARNING: Agent buffer at 90 %.
+2026/12/02 11:53:41 wazuh-agentd: WARNING: Agent buffer is full: Events may be lost.
+2026/12/02 11:53:45 wazuh-agentd: INFO: Agent buffer is under 70 %. Working properly again.
+2026/12/02 11:53:45 wazuh-syscheckd: INFO: Agent is now online. Process unlocked, continuing...
+```
+
+Observations :
+- 2 424 lignes perdues, aucun doublon.
+- Pendant la panne, comme en E03b : logcollector en pause, mais pas de message "message queue is full". La file de 10 000 a donc gardé toutes les lignes du blocage.
+- Au retour, une seconde après la reconnexion (11:53:41), l'agent écrit "Agent buffer at 90 %" puis "Agent buffer is full: Events may be lost". Il repasse sous 70 % 4 s plus tard (11:53:45). C'est le client_buffer qui déborde, pour la première fois dans nos essais.
+- Les lignes perdues ne sont pas celles écrites après la reconnexion : ce sont les plus récentes du blocage, écrites de 248 s après le début de la panne jusqu'à la reconnexion (11:51:38.9 à 11:53:39.7), plus 13 lignes écrites juste après (11:53:41). Les lignes les plus anciennes du blocage (environ 5 000, de 11:47:30 à 11:51:38) sont toutes arrivées.
+- Les pertes ne forment pas un seul bloc : une ligne isolée arrive environ toutes les 460 (SEQ 7422, 7886, 8355, 8818, 9278), et 26 lignes (SEQ 9658 à 9684) arrivent juste avant les 13 dernières pertes. Je pense qu'une place se libère par moments dans le client_buffer pendant qu'il se vide ; je ne l'ai pas vérifié.
+- Blocage : 11:47:30 à 11:53:40, soit 370 s, 7 400 lignes. Redémarrage du manager en environ 7 s.
+- 5 138 lignes arrivées avec plus de 5 s de retard, jusqu'à 372 s.
+
+Pour comprendre :
+On peut voir l'agent comme deux salles d'attente l'une derrière l'autre (voir le schéma du début du cahier). La première, celle du logcollector, se remplit pendant la panne ; on l'a agrandie à 10 000 places, donc elle garde les 7 400 lignes. Au retour du serveur, elle se vide d'un coup dans la seconde, le client_buffer, qui n'a que 5 000 places et ne laisse sortir que 500 lignes par seconde vers le serveur. Il se remplit donc en une fraction de seconde : les 5 000 premières lignes (les plus anciennes) entrent, les suivantes sont refusées. C'est ce que dit le journal : "Agent buffer is full: Events may be lost".
+
+Interprétation :
+- La deuxième prédiction est la bonne : le client_buffer déborde au retour, avec le message prévu dans le journal.
+- Calcul : 7 400 lignes gardées par le logcollector, 5 000 places dans le client_buffer, 7 400 - 5 000 = 2 400 pertes prévues, 2 424 observées.
+- C'est exactement la formule de H1 (pertes ≈ débit × blocage - 5 000). H1 décrivait donc bien le rôle du client_buffer, mais ce rôle ne se voit que si la file du logcollector, plus petite par défaut, ne déborde pas avant lui. Et contrairement à ce que disait H1, les pertes ne se produisent pas pendant la coupure mais au moment du retour, quand tout repart d'un coup.
+- Formule qui colle aux quatre essais avec le serveur arrêté 6 min (E01, E03, E03b, E03c) : pertes ≈ max(0, débit × blocage - la plus petite des deux files).
+
+| Essai | File logcollector | client_buffer | Plus petite | Prévu | Observé |
+|---|---|---|---|---|---|
+| E01-6min (p. 14) | 1 024 | 5 000 | 1 024 | 6 400 | 6 379 |
+| E03 (p. 19) | 1 024 | 20 000 | 1 024 | 6 576 | 6 577 |
+| E03b (p. 20) | 10 000 | 20 000 | 10 000 | 0 | 0 |
+| E03c (p. 21) | 10 000 | 5 000 | 5 000 | 2 400 | 2 424 |
+
+(« prévu » calculé avec le blocage réel de chaque essai)
+
+- Conséquence pratique : pour qu'un agent tienne une panne sans perte, il faut agrandir les deux files, et la plus petite des deux fixe la durée de panne supportée (taille / débit). Avec les réglages par défaut, c'est 1 024 lignes, soit 51 s à 20 lignes par seconde.
+- Pour H4 : écart maximal de 372 s, comme dans tous les essais avec le serveur arrêté 6 min.
+- Un seul essai : à confirmer par les répétitions.
+
+Prochaine étape :
+Le protocole v1 prévoyait 5 répétitions de chaque cas. Avec les essais ajoutés (E03b, E03c), ça ferait environ 85 essais de 20 à 25 min, beaucoup plus que le temps du projet. Avant de continuer, je réduis le protocole (protocole v2, page suivante), puis je reprends avec E04 (H2).
+
+Visa encadrant :            Date :
+
+---
+
 ## [Bilan] 2026-12-02 - Pistes et explications écartées jusqu'ici
 
 Récapitulatif des idées abandonnées au fil des essais, avec la page où chacune est discutée.
@@ -2254,7 +2391,9 @@ Récapitulatif des idées abandonnées au fil des essais, avec la page où chacu
 | Si le réseau revient vite, TCP renvoie tout et rien n'est perdu | ma prédiction pour E02 | 731 lignes perdues pour 1 min de coupure | p. 16 |
 | L'agent ne réagit qu'au retour du réseau | mon explication après E02 1 min | à 2 et 6 min, il réagit au bout d'environ 60 s, réseau encore coupé | p. 17 |
 | La perte du début de E02 a une taille fixe | mon interprétation après E02 2 min | 730 lignes puis 489 : elle suit la taille du tampon TCP, qui varie | p. 18 |
-| C'est le client_buffer qui limite | documentation Wazuh, H1 | avec 20 000 places au lieu de 5 000, on perd exactement autant ; en agrandissant la file du logcollector à la place, on ne perd plus rien | p. 19 et 20 |
+| C'est le client_buffer qui limite (avec les réglages par défaut) | documentation Wazuh, H1 | avec 20 000 places au lieu de 5 000, on perd exactement autant ; en agrandissant la file du logcollector à la place, on ne perd plus rien | p. 19 et 20 |
+| Agrandir seulement la file du logcollector suffit | mon hypothèse après E03b | avec le client_buffer par défaut, il déborde au retour du serveur : 2 424 pertes | p. 21 |
+| Les pertes ont lieu pendant la coupure | H1 | quand le client_buffer est la limite, elles ont lieu au retour du serveur, quand tout repart d'un coup | p. 21 |
 
 Les sources lues mais écartées sont expliquées en p. 04.
 
@@ -2438,6 +2577,7 @@ Changements par essai (faits après le retour au snapshot, jamais enregistrés d
 |---|---|
 | E03 | queue_size du client_buffer 5000 → 20000 (sed, p. 19) |
 | E03b | comme E03, plus `logcollector.queue_size=10000` ajouté à /var/ossec/etc/local_internal_options.conf (p. 20) |
+| E03c | seulement `logcollector.queue_size=10000` dans local_internal_options.conf, client_buffer laissé à 5000 (p. 21) |
 
 ### A4. Configuration du serveur (siem-01)
 
