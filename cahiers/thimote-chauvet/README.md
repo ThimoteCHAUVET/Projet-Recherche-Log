@@ -35,7 +35,12 @@ Ce cahier est le seul document du projet pour ma partie : tout ce qu'il faut pou
 | 23 | 2026-12-02 | E04-yes : agent redémarré pendant la panne, only-future-events = yes (r1) |
 | 24 | 2026-12-02 | E04-no : agent redémarré pendant la panne, only-future-events = no (r1), bilan de E04 |
 | 25 | 2026-12-02 | E05 et E06 : rotation du fichier, mise en place et prédictions |
-| B | 2026-12-02 | Bilan : pistes et explications écartées jusqu'ici |
+| 26 | 2026-12-02 | E05-create : rotation en mode create pendant une panne de 2 min (r1) |
+| 27 | 2026-12-02 | E05-copytruncate : rotation en mode copytruncate pendant une panne de 2 min (r1) |
+| 28 | 2026-12-02 | E06-create : rotation en mode create sans panne (r1) |
+| 29 | 2026-12-02 | E06-copytruncate : rotation en mode copytruncate sans panne (r1), bilan de E05 et E06 |
+| 30 | 2026-12-02 | Bilan final |
+| B | 2026-12-02 | Pistes et explications écartées |
 | A | - | Annexes : code de gen.py et compare.py, configurations |
 
 
@@ -2736,7 +2741,7 @@ Visa encadrant :            Date :
 
 ## [p. 25] 2026-12-02 - E05 et E06 : rotation du fichier, mise en place et prédictions
 
-> **En bref :** avant de tester la rotation (H3), j'écris comment on la provoque et ce que j'attends. Point important trouvé en préparant : d'après le forum Wazuh, le logcollector ne vérifie qu'une fois toutes les 64 s si un fichier a été tourné ou vidé. Les prédictions tournent autour de ce délai.
+> **En bref :** avant de tester la rotation (H3), j'écris comment on la provoque et ce que j'attends, pour E05 (rotation pendant la panne) puis E06 (sans panne). Point important trouvé en préparant : d'après le forum Wazuh, le logcollector ne vérifie qu'une fois toutes les 64 s si un fichier a été tourné ou vidé. Les prédictions tournent autour de ce délai.
 
 Pour comprendre :
 Sur un vrai système, logrotate remplace régulièrement les fichiers de log pour qu'ils ne grossissent pas sans fin. Deux façons de faire, qu'on teste toutes les deux :
@@ -2745,8 +2750,7 @@ Sur un vrai système, logrotate remplace régulièrement les fichiers de log pou
 
 Ce qu'on sait du logcollector (forum Wazuh, réponse de 2021, https://groups.google.com/g/wazuh/c/fp5VssdY-UU) : il garde les fichiers ouverts, et ne vérifie que toutes les 64 s (option interne logcollector.vcheck_files) s'ils ont été vidés ou tournés. Si la taille du fichier est plus petite que la position où il en est, il considère que le fichier a été vidé ; si le numéro d'identité du fichier (inode) a changé, il considère qu'il a été remplacé.
 
-Changement d'ordre par rapport au protocole v2 :
-Je fais E06 (rotation sans panne) avant E05 (rotation pendant la panne). E06 sert de témoin : il vérifie que la rotation et le générateur marchent bien, et montre l'effet de la rotation seule. Sans lui, on ne saurait pas si un résultat de E05 vient de la rotation ou de la panne.
+Ordre des essais : comme dans le protocole v2, E05 (rotation pendant la panne) d'abord, puis E06 (mêmes rotations sans panne). E06 sert de témoin : il montre l'effet de la rotation seule, pour savoir ensuite si ce qu'on voit en E05 vient de la rotation ou de la panne.
 
 Mise en place (sur poste-01, après chaque retour au snapshot, car le snapshot ne contient pas ces fichiers) :
 ```
@@ -2785,26 +2789,593 @@ Déroulé :
 - E05 (avec panne) : générateur 540 s ; panne du manager de 120 s, commencée 120 s après le début du générateur ; rotation 60 s après le début de la panne
 - configuration par défaut de l'agent (file du logcollector 1 024, client_buffer 5 000)
 
-Prédictions pour E06-create :
+Prédictions pour E06-create (et effet de la rotation en mode create dans E05) :
 - après la rotation, gen.py écrit dans le nouvel app.log, mais le logcollector lit encore l'ancien fichier (qu'il a gardé ouvert) jusqu'à sa prochaine vérification, au plus 64 s plus tard
 - s'il lit ensuite le nouveau fichier depuis le début : **0 perte**, mais les lignes écrites entre la rotation et la vérification arrivent en retard (jusqu'à 64 s)
 - s'il se place à la fin du nouveau fichier : ces lignes sont perdues, jusqu'à 64 s × 20 = 1 280
 
-Prédictions pour E06-copytruncate :
+Prédictions pour E06-copytruncate (et effet de la rotation en mode copytruncate dans E05) :
 - quelques lignes perdues au moment de la rotation (écrites entre la copie et le vidage, sans doute moins d'une seconde, donc moins de 20)
 - ensuite, même délai de détection (au plus 64 s) ; s'il relit le fichier vidé depuis le début, 0 autre perte et des lignes en retard
 - si le logcollector ne voit pas le vidage, il attend que le fichier dépasse son ancienne position, ce qui prendrait plusieurs minutes : on perdrait toutes les lignes jusqu'à la fin de l'essai
 
 Prédictions pour E05 (create et copytruncate) :
 - H3 (p. 05) dit qu'une rotation pendant la coupure fait perdre les lignes pas encore lues du fichier tourné. Mais E01 a montré que pendant la panne, le logcollector continue de lire et jette ce qui dépasse 1 024 lignes : au moment de la rotation (60 s après le début de la panne, file pleine depuis environ 51 s), il n'y a presque plus de lignes non lues dans l'ancien fichier
-- je m'attends donc aux mêmes pertes qu'en E01 pour la même durée de blocage (débit × blocage - 1 024, environ 1 700 pour 2 min), plus l'effet propre à chaque mode vu en E06
+- je m'attends donc aux mêmes pertes qu'en E01 pour la même durée de blocage (débit × blocage - 1 024, environ 1 700 pour 2 min), plus l'effet propre à chaque mode, décrit dans les prédictions de E06 (délai de détection d'au plus 64 s, lignes perdues entre la copie et le vidage)
 - si la rotation ajoute nettement plus de pertes que ça, H3 est vérifiée dans sa forme de départ
 
 Visa encadrant :            Date :
 
 ---
 
-## [Bilan] 2026-12-02 - Pistes et explications écartées jusqu'ici
+## [p. 26] 2026-12-02 - E05-create : rotation en mode create pendant une panne de 2 min (r1)
+
+> **En bref :** le fichier est tourné (renommé puis recréé) au milieu d'une panne de 2 min. On perd 1 777 lignes, exactement ce que donne le calcul de E01 pour cette durée de blocage (1 776). La rotation n'ajoute aucune perte visible. Mais elle tombe en plein milieu des pertes dues à la panne, donc cet essai ne permet pas de voir son effet propre : c'est le rôle de E06.
+
+Objectif :
+Tester H3 (p. 05) en mode create : une rotation pendant la coupure fait-elle perdre des lignes en plus ? Prédictions et mise en place en p. 25.
+
+Prédictions (p. 25) :
+- mêmes pertes qu'en E01 pour la même durée de blocage (débit × blocage - 1 024, environ 1 700 pour 2 min), plus l'effet propre au mode create
+- si la rotation ajoute nettement plus de pertes, H3 est vérifiée dans sa forme de départ
+
+Protocole :
+Retour au snapshot, configuration par défaut de l'agent, chrony synchronisé (Stratum 11). Création des deux fichiers de configuration de logrotate (p. 25), puis trois fenêtres SSH, `sudo -v` dans chacune :
+```
+# fenêtre poste-01 n°1
+R=E05-rotation-create-r1
+D=/mnt/hgfs/Labo-Wazuh/results/$R
+mkdir -p $D
+sudo cp /etc/labo-rotation-create.conf $D/
+ls -l /var/log/testgen/                    # seulement app.log, appartenant à labo
+# fenêtre siem-01 (panne de 2 min), tapée sans Entrée
+R=E05-rotation-create-r1; D=/mnt/hgfs/Labo-Wazuh/results/$R; sudo mkdir -p $D; sudo bash -c "sleep 120; date +%s.%N > $D/panne-debut.txt; systemctl stop wazuh-manager; sleep 120; date +%s.%N > $D/panne-fin.txt; systemctl start wazuh-manager; echo PANNE TERMINEE"
+# fenêtre poste-01 n°2 (rotation 3 min après le début), tapée sans Entrée
+R=E05-rotation-create-r1; D=/mnt/hgfs/Labo-Wazuh/results/$R; sudo bash -c "sleep 180; date +%s.%N > $D/rotation.txt; logrotate -f -v -s /tmp/labo-logrotate.state /etc/labo-rotation-create.conf > $D/logrotate.txt 2>&1; echo ROTATION FAITE"
+# fenêtre poste-01 n°1, puis Entrée dans les deux autres fenêtres
+chronyc tracking > $D/chrony.txt
+date +%s.%N > $D/debut.txt
+timeout -s INT 540 python3 /mnt/hgfs/Labo-Wazuh/outils/gen.py /var/log/testgen/app.log 20 $R
+```
+Récupération :
+```
+# siem-01
+sudo cp /var/ossec/logs/archives/archives.json $D/
+# poste-01
+ls -l /var/log/testgen/
+cd $D
+cp /var/log/testgen/app.log /var/log/testgen/app.log.1 .
+sudo cp /var/ossec/logs/ossec.log agent-ossec.log && sudo chown labo agent-ossec.log
+sha256sum * > SHA256SUMS
+python3 /mnt/hgfs/Labo-Wazuh/outils/compare.py $R archives.json app.log.1 app.log | tee resultat.txt
+cat debut.txt panne-debut.txt rotation.txt panne-fin.txt
+cat logrotate.txt
+grep -iE "testgen|rotat|truncat|inode|Lost|lock|queue|buffer|Connected to" agent-ossec.log | tail -25
+```
+Le générateur a écrit 10 800 lignes (540 s × 20), sans recalage d'horloge.
+
+Fichiers après l'essai :
+```
+-rw-r--r-- 1 labo labo 716967 Dec  2 16:15 app.log
+-rw-rw-r-- 1 labo labo 371588 Dec  2 16:09 app.log.1
+```
+app.log.1 est l'ancien fichier, renommé à 16:09 ; app.log est le nouveau, créé par logrotate avec les droits demandés (0644, labo), et rempli par gen.py jusqu'à la fin de l'essai.
+
+Décalage d'horloge relevé juste avant l'essai (chrony.txt) : System time 0.000011131 seconds fast of NTP time, Stratum 11, RMS offset 0.000076273 seconds.
+
+Fichiers bruts : gardés sur le PC dans Labo-Wazuh/results/E05-rotation-create-r1/ (app.log, app.log.1, archives.json, agent-ossec.log, labo-rotation-create.conf, logrotate.txt, chrony.txt, debut.txt, panne-debut.txt, rotation.txt, panne-fin.txt, resultat.txt). Empreintes SHA-256 calculées avant tout traitement :
+
+<details><summary>SHA256SUMS de E05-rotation-create-r1</summary>
+
+```
+d43fab5ff9ebc58c9b0372231672d6cc0fac8c03b296257a5d587eaceb607d19  agent-ossec.log
+3325e2fea7276d3198a06080d8b4150274fbc29acfe5c4ce1fa02da7c178aaf4  app.log
+e3f031232cbba1b0bb1ab0b100522d6cdcab8ca9c0f15314c8a592293c54c9ae  app.log.1
+3fa5e9351fc0a1c64f9dca0970ac2be10b35facb8bc596720c477ba039ca6d24  archives.json
+19067a665791d36ceb763083344c63e6f7f6ce69c7d2599848ac22f7cabdecf1  chrony.txt
+d7110df4c11e9bd4e09f60ef8fe39b605cb6e9078a1a0f29a7e5a875cec46ca5  debut.txt
+fea4a7f3afed2b3e7b79519228b232da811dd6975eb29272e157a91d3d14ff24  labo-rotation-create.conf
+4e3aff44109a91ed759280232792522712d19d8d188a976e99911cb281ffc661  logrotate.txt
+5f057c4845f6ecd725ad3fae489ac859e59d182b1a0278fc0e64c31253fad3ff  panne-debut.txt
+7ca17cac6f6822aa819e0232c480743ff33452ed337e858b56136f033542f104  panne-fin.txt
+fbbed7aee3d2cb1cc9e5f7359a3ae670a55cbc50dd3b6e17613a9ab91e1e7fb0  rotation.txt
+```
+
+</details>
+
+Sortie de logrotate (logrotate.txt, lignes utiles) :
+```
+rotating pattern: /var/log/testgen/app.log  forced from command line (1 rotations)
+switching euid from 0 to 1000 and egid from 0 to 1000 (pid 2474)
+considering log /var/log/testgen/app.log
+  log needs rotating
+rotating log /var/log/testgen/app.log, log->rotateCount is 1
+old log /var/log/testgen/app.log.1 does not exist
+renaming /var/log/testgen/app.log to /var/log/testgen/app.log.1
+creating new /var/log/testgen/app.log mode = 0644 uid = 1000 gid = 1000
+running postrotate script
+```
+"switching euid from 0 to 1000" : logrotate travaille avec les droits de labo (uid 1000), grâce à la ligne `su labo labo`. Le renommage, la création du nouveau fichier et le script qui prévient gen.py ont bien eu lieu.
+
+Sortie de compare.py :
+```
+RUN=E05-rotation-create-r1
+écrites            : 10800
+reçues (distinctes): 9023
+perdues            : 1777
+   SEQ 3306 à 5082 (1777 lignes), écrites entre 1796224140.9 et 1796224229.7 (epoch)
+doublons           : 0
+écart timestamp Wazuh - heure d'écriture : min 0.0 s, médiane 0.9 s, max 141.7 s
+lignes avec un écart > 5 s : 1024
+```
+
+Heures (heure de Paris, temps relatif au début de la panne) :
+
+| Événement | Epoch | Heure | Relatif |
+|---|---|---|---|
+| début du générateur (debut.txt) | 1796223975.676 | 16:06:15.676 | -114,8 s |
+| début de panne, arrêt du manager (panne-debut.txt) | 1796224090.489 | 16:08:10.489 | 0 |
+| première ligne perdue (SEQ 3306) | 1796224140.9 | 16:09:00.9 | +50,4 s |
+| "message queue is full (1024)" (journal) | - | 16:09:01 | +50,5 s |
+| rotation (rotation.txt) | 1796224153.977 | 16:09:13.977 | +63,5 s |
+| fin de panne, redémarrage du manager (panne-fin.txt) | 1796224211.875 | 16:10:11.875 | +121,4 s |
+| dernière ligne perdue (SEQ 5082) | 1796224229.7 | 16:10:29.7 | +139,2 s |
+| reconnexion de l'agent (journal) | - | 16:10:30 | +139,5 s |
+
+Journal de l'agent pendant l'essai (15:59:33 : démarrage de la VM) :
+```
+2026/12/02 16:08:10 wazuh-agentd: ERROR: (1137): Lost connection with manager. Setting lock.
+2026/12/02 16:08:11 wazuh-logcollector: WARNING: Process locked due to agent is offline. Waiting for connection...
+2026/12/02 16:09:01 wazuh-logcollector: WARNING: Target 'agent' message queue is full (1024). Log lines may be lost.
+2026/12/02 16:09:37 wazuh-syscheckd: WARNING: Process locked due to agent is offline. Waiting for connection...
+2026/12/02 16:10:30 wazuh-agentd: INFO: (4102): Connected to the server ([10.10.10.10]:1514/tcp).
+2026/12/02 16:10:30 wazuh-agentd: INFO: Server responded. Releasing lock.
+2026/12/02 16:10:31 wazuh-logcollector: INFO: Agent is now online. Process unlocked, continuing...
+2026/12/02 16:10:32 wazuh-syscheckd: INFO: Agent is now online. Process unlocked, continuing...
+```
+Le grep a aussi remonté des lignes de démarrage sans rapport avec l'essai (syscheckd qui liste les dossiers surveillés, contenant le mot "inode" ; un message sur le journal système "Journald", à 16:01:03, avant l'essai). Le logcollector n'écrit **aucun** message au moment où il voit la rotation de app.log : au niveau de journal normal, ce changement n'est pas noté.
+
+Observations :
+- 1 777 lignes perdues, un seul bloc, aucun doublon.
+- Le bloc commence quand la file de 1 024 est pleine (+50 s) et finit à la reconnexion (+139,5 s), exactement comme en E01. La rotation, à +63,5 s, tombe au milieu de ce bloc.
+- Il n'y a pas de deuxième bloc après la reconnexion : les lignes écrites dans le nouveau fichier après le retour du serveur sont toutes arrivées.
+- 1 024 lignes en retard, jusqu'à 142 s : celles gardées dans la file pendant la panne.
+- Manager redémarré en 18 s. Panne démarrée 115 s après le générateur.
+
+Interprétation :
+- Calcul de E01 : blocage de 140 s d'après le journal (perte de connexion à 16:08:10, reconnexion à 16:10:30), 140 × 20 = 2 800 lignes, moins 1 024 gardées = 1 776 prévues ; 1 777 observées. La rotation n'ajoute pas de perte qu'on puisse voir.
+- H3 dans sa forme de départ (des lignes non lues de l'ancien fichier perdues en plus) n'est pas vérifiée ici. Comme prévu en p. 25, quand la rotation arrive, la file est déjà pleine depuis 13 s et le logcollector lit et jette les lignes au fur et à mesure : il ne reste pas de lignes non lues dans l'ancien fichier.
+- Les lignes écrites dans le nouveau fichier entre la rotation et la reconnexion sont perdues, alors que celles écrites après la reconnexion arrivent. L'explication la plus probable : le logcollector a vu la rotation pendant la panne (au plus 64 s après, donc avant +127,5 s, avant la reconnexion), il a ouvert le nouveau fichier, l'a lu et a jeté ces lignes faute de place, comme les autres. S'il ne l'avait vu qu'après la reconnexion, ces lignes auraient été lues avec de la place dans la file et seraient arrivées. Je ne peux pas le vérifier directement, puisque le journal ne note pas la rotation.
+- Limite : comme la rotation tombe au milieu des pertes, cet essai ne dit pas si la rotation fait perdre des lignes quand il n'y a pas de panne (par exemple les lignes du début du nouveau fichier). C'est ce que mesurera E06-create.
+- Pour H4 : écart maximal de 142 s, comme la durée du blocage.
+
+Prochaine étape :
+E05-copytruncate : même essai avec la configuration copytruncate. Prédictions (p. 25) : mêmes pertes que E01 pour le blocage réel (environ 1 776 si le blocage est le même), plus éventuellement quelques lignes écrites entre la copie et le vidage. Comme ici, si la rotation tombe dans le bloc de pertes, ces quelques lignes ne seront pas visibles séparément.
+
+Visa encadrant :            Date :
+
+---
+
+## [p. 27] 2026-12-02 - E05-copytruncate : rotation en mode copytruncate pendant une panne de 2 min (r1)
+
+> **En bref :** même essai que E05-create, mais le fichier est copié puis vidé sur place. On perd 1 577 lignes, ce que donne encore le calcul de E01 (environ 1 580). Pas de perte en plus visible, pas de doublon, et après le retour du serveur toutes les lignes arrivent : le logcollector a bien repris la lecture du fichier vidé. Comme en E05-create, la rotation tombe au milieu des pertes de la panne.
+
+Objectif :
+Tester H3 (p. 05) en mode copytruncate. Prédictions et mise en place en p. 25 ; précisions en p. 26.
+
+Prédictions (p. 25 et 26) :
+- mêmes pertes que E01 pour le blocage réel, plus éventuellement quelques lignes écrites entre la copie et le vidage, invisibles séparément si la rotation tombe dans le bloc de pertes
+- si le logcollector ne voyait pas le vidage, il attendrait que le fichier redépasse son ancienne position : toutes les lignes jusqu'à la fin de l'essai seraient perdues
+
+Protocole :
+Comme E05-create (p. 26), avec R=E05-rotation-copytruncate-r1 et le fichier de configuration copytruncate, recréé après le retour au snapshot :
+```
+sudo tee /etc/labo-rotation-copytruncate.conf > /dev/null <<'EOF'
+/var/log/testgen/app.log {
+    su labo labo
+    rotate 1
+    nocompress
+    copytruncate
+}
+EOF
+```
+Commande de rotation (fenêtre poste-01 n°2) :
+```
+R=E05-rotation-copytruncate-r1; D=/mnt/hgfs/Labo-Wazuh/results/$R; sudo bash -c "sleep 180; date +%s.%N > $D/rotation.txt; logrotate -f -v -s /tmp/labo-logrotate.state /etc/labo-rotation-copytruncate.conf > $D/logrotate.txt 2>&1; echo ROTATION FAITE"
+```
+Le grep du journal de l'agent est filtré sur le jour de l'essai, et sans les mots "rotat" et "inode" qui faisaient remonter des lignes sans rapport en p. 26 :
+```
+grep -iE "testgen|truncat|Lost|lock|queue|buffer|Connected to" agent-ossec.log | grep "2026/12/02" | tail -20
+```
+Le générateur a écrit 10 800 lignes (540 s × 20).
+
+Fichiers après l'essai :
+```
+-rw-rw-r-- 1 labo labo 750921 Dec  2 16:36 app.log
+-rw-rw-r-- 1 labo labo 402434 Dec  2 16:30 app.log.1
+```
+app.log.1 est la copie faite à 16:30 ; app.log est le même fichier qu'avant (mêmes droits, pas recréé), vidé à 16:30 puis rempli par gen.py jusqu'à la fin.
+
+Décalage d'horloge relevé juste avant l'essai (chrony.txt) : System time 0.000019779 seconds slow of NTP time, Stratum 11, RMS offset 0.000061311 seconds.
+
+Fichiers bruts : gardés sur le PC dans Labo-Wazuh/results/E05-rotation-copytruncate-r1/ (app.log, app.log.1, archives.json, agent-ossec.log, labo-rotation-copytruncate.conf, logrotate.txt, chrony.txt, debut.txt, panne-debut.txt, rotation.txt, panne-fin.txt, resultat.txt). Empreintes SHA-256 calculées avant tout traitement :
+
+<details><summary>SHA256SUMS de E05-rotation-copytruncate-r1</summary>
+
+```
+25f818a62c64e0d16b0a11a78b97cead81ca0077a1ca7f223c17dc42deebf3af  agent-ossec.log
+b17cbe7e65a2883c6fe8c05e8975aa2bdb0870b8630082247d5a1e05b3d6a07d  app.log
+a8bd77bcc346ee620eaff21f16dd5c4e5bcd6c0973397522565540d64f729fbf  app.log.1
+d71366935009eacb6fd2c0669fdc8f532aed6df5064f9ef680add31f291ebc32  archives.json
+12454b1d326a35d983c3863e8b1b0eb09a72b07e3a49e6f296c6e7676b1a00ce  chrony.txt
+f1c5baa6f660edcf6a1ef8ebbd290aadc923b68e76a5fb6e8e963382a2c69fd2  debut.txt
+b460ffcae12c68c3084d3712907a7d9298ab091c3797cfde32250a6763ec4e81  labo-rotation-copytruncate.conf
+8c07b52166a0bc380853400b4ae72b0d1424d2994382c94ef53d5f61deacfd45  logrotate.txt
+91678c9e912319d460c510d483b8d9a2340b538c86bf9a5a2e8144d3ca208e5b  panne-debut.txt
+5d06d1e1ed423cbfcc17cccdecabd5158d667e244e46bd3985beceff2233ff5a  panne-fin.txt
+801b391aeb4862d3d19fe51c6d9773a139647626aaa3730f41b5549b21408912  rotation.txt
+```
+
+</details>
+
+Sortie de logrotate (logrotate.txt, lignes utiles) :
+```
+rotating log /var/log/testgen/app.log, log->rotateCount is 1
+old log /var/log/testgen/app.log.1 does not exist
+copying /var/log/testgen/app.log to /var/log/testgen/app.log.1
+truncating /var/log/testgen/app.log
+```
+
+Sortie de compare.py :
+```
+RUN=E05-rotation-copytruncate-r1
+écrites            : 10800
+reçues (distinctes): 9223
+perdues            : 1577
+   SEQ 3286 à 4862 (1577 lignes), écrites entre 1796225395.7 et 1796225474.5 (epoch)
+doublons           : 0
+écart timestamp Wazuh - heure d'écriture : min 0.1 s, médiane 1.2 s, max 132.0 s
+lignes avec un écart > 5 s : 1024
+```
+
+Heures (heure de Paris, temps relatif au début de la panne) :
+
+| Événement | Epoch | Heure | Relatif |
+|---|---|---|---|
+| début du générateur (debut.txt) | 1796225231.374 | 16:27:11.374 | -114,4 s |
+| début de panne, arrêt du manager (panne-debut.txt) | 1796225345.751 | 16:29:05.751 | 0 |
+| première ligne perdue (SEQ 3286) | 1796225395.7 | 16:29:55.7 | +49,9 s |
+| "message queue is full (1024)" (journal) | - | 16:29:56 | +50 s |
+| rotation : copie puis vidage (rotation.txt) | 1796225414.142 | 16:30:14.142 | +68,4 s |
+| fin de panne, redémarrage du manager (panne-fin.txt) | 1796225467.042 | 16:31:07.042 | +121,3 s |
+| dernière ligne perdue (SEQ 4862) | 1796225474.5 | 16:31:14.5 | +128,7 s |
+| reconnexion de l'agent (journal) | - | 16:31:16 | +130 s |
+
+Journal de l'agent pendant l'essai (16:21:24 : démarrage de la VM) :
+```
+2026/12/02 16:21:24 wazuh-agentd: INFO: (4102): Connected to the server ([10.10.10.10]:1514/tcp).
+2026/12/02 16:21:26 wazuh-logcollector: INFO: (1950): Analyzing file: '/var/log/testgen/app.log'.
+2026/12/02 16:29:05 wazuh-agentd: ERROR: (1137): Lost connection with manager. Setting lock.
+2026/12/02 16:29:06 wazuh-logcollector: WARNING: Process locked due to agent is offline. Waiting for connection...
+2026/12/02 16:29:56 wazuh-logcollector: WARNING: Target 'agent' message queue is full (1024). Log lines may be lost.
+2026/12/02 16:31:16 wazuh-agentd: INFO: (4102): Connected to the server ([10.10.10.10]:1514/tcp).
+2026/12/02 16:31:16 wazuh-agentd: INFO: Server responded. Releasing lock.
+2026/12/02 16:31:16 wazuh-logcollector: INFO: Agent is now online. Process unlocked, continuing...
+```
+Aucun message du logcollector sur le vidage du fichier (le mot "truncat" n'apparaît pas).
+
+Observations :
+- 1 577 lignes perdues, un seul bloc, aucun doublon.
+- Comme en E05-create, le bloc commence quand la file est pleine (+50 s) et la rotation (+68,4 s) tombe dedans. Il se termine 1,5 s avant la reconnexion notée dans le journal (au lieu de juste avant en p. 26) : environ 30 lignes de différence, de l'ordre de la précision des heures du journal (à la seconde).
+- Après la reconnexion, toutes les lignes arrivent, alors qu'elles sont écrites dans le fichier vidé à des positions bien plus petites que celle où le logcollector en était avant le vidage (environ 400 Ko). Le logcollector a donc vu le vidage et repris au début du fichier. Sinon, il aurait attendu que le fichier redépasse 400 Ko, soit environ 3 min à ce débit (environ 2,1 Ko écrits par seconde : 750 921 octets en 357 s dans le nouveau fichier).
+- Aucun doublon : il n'a pas relu la copie (app.log.1), qu'il ne surveille pas.
+- Manager redémarré en 9 s. Panne démarrée 114 s après le générateur.
+
+Interprétation :
+- Calcul de E01 : blocage de 130 à 131 s (selon qu'on prend l'heure de panne-debut.txt ou celle du journal), soit 2 600 à 2 620 lignes moins 1 024 = 1 580 à 1 600 prévues ; 1 577 observées. La rotation n'ajoute pas de perte visible.
+- La prédiction pessimiste (vidage non détecté, pertes jusqu'à la fin) est fausse : le vidage est bien détecté.
+- Les lignes écrites entre la copie et le vidage, si elles existent, sont dans le bloc de pertes : on ne peut pas les voir séparément ici.
+- Comme pour create : H3 dans sa forme de départ n'est pas vérifiée pendant une panne, parce que les pertes de la file pleine recouvrent tout. L'effet propre de chaque mode reste à mesurer sans panne (E06).
+- Pour H4 : écart maximal de 132 s, comme la durée du blocage.
+
+Prochaine étape :
+E06-create puis E06-copytruncate : les mêmes rotations sans panne, générateur de 300 s, rotation 120 s après le début. Prédictions en p. 25.
+
+Visa encadrant :            Date :
+
+---
+
+## [p. 28] 2026-12-02 - E06-create : rotation en mode create sans panne (r1)
+
+> **En bref :** rotation du fichier (renommé puis recréé) sans aucune panne. Aucune ligne perdue, aucun doublon. Mais pendant presque une minute après la rotation, les lignes arrivent en retard (jusqu'à 56 s) : le logcollector continue de lire l'ancien fichier jusqu'à sa vérification suivante, puis lit le nouveau depuis le début. C'est la première prédiction de p. 25.
+
+Objectif :
+Témoin de E05-create (p. 26) : mesurer l'effet de la rotation en mode create seule, sans panne.
+
+Prédictions (p. 25) :
+- après la rotation, le logcollector lit encore l'ancien fichier jusqu'à sa prochaine vérification, au plus 64 s plus tard
+- s'il lit ensuite le nouveau fichier depuis le début : 0 perte, mais les lignes écrites entre la rotation et la vérification arrivent en retard (jusqu'à 64 s)
+- s'il se place à la fin du nouveau fichier : ces lignes sont perdues, jusqu'à 1 280
+
+Protocole :
+Retour au snapshot, configuration par défaut, chrony synchronisé (Stratum 11), fichier /etc/labo-rotation-create.conf recréé (p. 25). Pas de panne : deux fenêtres SSH sur poste-01, `sudo -v` dans chacune.
+```
+# fenêtre poste-01 n°1
+R=E06-rotation-create-r1
+D=/mnt/hgfs/Labo-Wazuh/results/$R
+mkdir -p $D
+sudo cp /etc/labo-rotation-create.conf $D/
+ls -l /var/log/testgen/
+# fenêtre poste-01 n°2 (rotation 120 s après), tapée sans Entrée
+R=E06-rotation-create-r1; D=/mnt/hgfs/Labo-Wazuh/results/$R; sudo bash -c "sleep 120; date +%s.%N > $D/rotation.txt; logrotate -f -v -s /tmp/labo-logrotate.state /etc/labo-rotation-create.conf > $D/logrotate.txt 2>&1; echo ROTATION FAITE"
+# fenêtre poste-01 n°1
+chronyc tracking > $D/chrony.txt
+date +%s.%N > $D/debut.txt
+timeout -s INT 300 python3 /mnt/hgfs/Labo-Wazuh/outils/gen.py /var/log/testgen/app.log 20 $R
+```
+Récupération comme en p. 26 (archives.json copié depuis siem-01, puis app.log, app.log.1 et le journal de l'agent sur poste-01), avec le grep filtré de p. 27.
+
+Fichiers après l'essai :
+```
+-rw-r--r-- 1 labo labo 369072 Dec  2 16:51 app.log
+-rw-rw-r-- 1 labo labo 243185 Dec  2 16:47 app.log.1
+```
+
+Décalage d'horloge relevé juste avant l'essai (chrony.txt) : System time 0.000105182 seconds fast of NTP time, Stratum 11, RMS offset 0.000115240 seconds.
+
+Fichiers bruts : gardés sur le PC dans Labo-Wazuh/results/E06-rotation-create-r1/ (app.log, app.log.1, archives.json, agent-ossec.log, labo-rotation-create.conf, logrotate.txt, chrony.txt, debut.txt, rotation.txt, resultat.txt). Empreintes SHA-256 calculées avant tout traitement :
+
+<details><summary>SHA256SUMS de E06-rotation-create-r1</summary>
+
+```
+5feeac414e691e8d6b2e9a8a9e79b05eaf0def106f31c852e536a193b14be3fc  agent-ossec.log
+a7189c8a73ffb73867a98195ff59f5effbe5b2e59db73c9392de369b9705d3aa  app.log
+549aeea9c75703c072d8f68bb1b2e84785a2984ba5a9c486926e77b93c8fe43b  app.log.1
+d101e750a67a1126c8a4f075426794488425e6ccdac8fa8374b578b42c81a958  archives.json
+881082d3c236bf18568a8f604ab0a806885d0f390897c5421642e1030afa5d62  chrony.txt
+0515188ed791b98d8078f1d1be93562d6964a95cf306fb299ad5db7e6e3a022d  debut.txt
+fea4a7f3afed2b3e7b79519228b232da811dd6975eb29272e157a91d3d14ff24  labo-rotation-create.conf
+9edf4856ebc71bd648318958f75ce3671a99c74e9c5edc14f73f54c1be0d21e4  logrotate.txt
+c83002e442d97e9b9f84c03e7d0ad1eecb04246dfb29f529c8d3c2c9fa712a46  rotation.txt
+```
+
+</details>
+
+L'empreinte de labo-rotation-create.conf (fea4a7f3...) est la même qu'en E05-create : même configuration de rotation.
+
+Sortie de logrotate : identique à E05-create (p. 26) : renommage de app.log en app.log.1, création du nouvel app.log (0644, labo), script postrotate exécuté.
+
+Sortie de compare.py :
+```
+RUN=E06-rotation-create-r1
+écrites            : 5997
+reçues (distinctes): 5997
+perdues            : 0
+doublons           : 0
+écart timestamp Wazuh - heure d'écriture : min 0.0 s, médiane 1.2 s, max 56.4 s
+lignes avec un écart > 5 s : 1078
+```
+
+Heures (heure de Paris) :
+
+| Événement | Epoch | Heure |
+|---|---|---|
+| début du générateur (debut.txt) | 1796226363.254 | 16:46:03.254 |
+| rotation (rotation.txt) | 1796226477.585 | 16:47:57.585 |
+
+Journal de l'agent pendant l'essai :
+```
+2026/12/02 16:44:36 wazuh-agentd: INFO: (4102): Connected to the server ([10.10.10.10]:1514/tcp).
+2026/12/02 16:44:37 wazuh-logcollector: INFO: (1950): Analyzing file: '/var/log/testgen/app.log'.
+```
+Rien d'autre : ni perte de connexion, ni file pleine, ni message sur la rotation.
+
+Observations :
+- 5 997 lignes écrites, 5 997 reçues : aucune perte, aucun doublon.
+- 1 078 lignes arrivées avec plus de 5 s de retard, jusqu'à 56,4 s, alors qu'il n'y a aucune panne. 1 078 lignes à 20 par seconde, c'est 54 s d'écriture.
+- Le seul événement de l'essai est la rotation : ces lignes en retard sont celles écrites juste après elle (le retard maximal, 56 s, correspond à une ligne écrite juste après la rotation et lue vers 16:48:54).
+- Le générateur a écrit 5 997 lignes au lieu de 6 000 (3 lignes, soit 0,15 s). Je n'ai pas d'explication sûre : dans les autres essais, le compte tombait juste. Ça ne change rien à la mesure, puisque compare.py part des lignes réellement présentes dans app.log.1 et app.log.
+- La rotation a eu lieu 114 s après debut.txt, pas 120 s : j'ai appuyé sur Entrée dans la fenêtre n°2 quelques secondes avant de lancer le générateur. Sans effet, l'heure de la rotation est enregistrée.
+
+Interprétation :
+- La première prédiction de p. 25 est la bonne : après la rotation, gen.py écrit dans le nouveau fichier, mais le logcollector garde l'ancien ouvert et ne voit le changement qu'à sa vérification suivante (ici environ 56 s après, ce qui reste sous les 64 s annoncés par le forum). Il lit alors le nouveau fichier depuis le début : rien n'est perdu, mais tout ce qui a été écrit entre-temps arrive d'un coup, en retard.
+- H3 n'est pas vérifiée en mode create : la rotation ne fait pas perdre de lignes, que ce soit sans panne (ici) ou pendant une panne (E05-create, p. 26, où les pertes s'expliquent par la panne seule).
+- Pour H4 : la rotation crée à elle seule un retard qui peut aller jusqu'à environ une minute, même quand tout marche. Dans le SIEM, les lignes écrites juste après une rotation sont donc rangées jusqu'à une minute trop tard. Le délai dépend du moment de la rotation par rapport à la vérification du logcollector (toutes les 64 s), il change donc d'une fois à l'autre.
+
+Prochaine étape :
+E06-copytruncate : même essai avec la configuration copytruncate. Prédictions (p. 25) : quelques lignes perdues au moment de la rotation (moins de 20), puis le même délai de détection avec des lignes en retard ; perte jusqu'à la fin de l'essai si le vidage n'était pas vu (mais E05-copytruncate, p. 27, montre qu'il l'est).
+
+Visa encadrant :            Date :
+
+---
+
+## [p. 29] 2026-12-02 - E06-copytruncate : rotation en mode copytruncate sans panne (r1), et bilan de E05 et E06
+
+> **En bref :** rotation par copie puis vidage, sans panne. On perd 28 lignes : celles écrites dans la seconde et demie avant la rotation, que le logcollector n'avait pas encore lues quand le fichier a été vidé. Puis, comme en mode create, environ 40 s de lignes arrivent en retard. C'est le seul cas où la rotation fait perdre des lignes.
+
+Objectif :
+Témoin de E05-copytruncate (p. 27) : mesurer l'effet de la rotation en mode copytruncate seule.
+
+Prédictions (p. 25 et 28) :
+- quelques lignes perdues au moment de la rotation (écrites entre la copie et le vidage, moins de 20)
+- puis le même délai de détection qu'en create, avec des lignes en retard
+- pas de perte jusqu'à la fin de l'essai, puisque E05-copytruncate montre que le vidage est vu
+
+Protocole :
+Comme E06-create (p. 28), avec R=E06-rotation-copytruncate-r1 et le fichier /etc/labo-rotation-copytruncate.conf recréé (p. 25, p. 27) :
+```
+R=E06-rotation-copytruncate-r1; D=/mnt/hgfs/Labo-Wazuh/results/$R; sudo bash -c "sleep 120; date +%s.%N > $D/rotation.txt; logrotate -f -v -s /tmp/labo-logrotate.state /etc/labo-rotation-copytruncate.conf > $D/logrotate.txt 2>&1; echo ROTATION FAITE"
+```
+Le générateur a écrit 6 000 lignes (300 s × 20).
+
+Fichiers après l'essai :
+```
+-rw-rw-r-- 1 labo labo 396585 Dec  2 17:07 app.log
+-rw-rw-r-- 1 labo labo 251969 Dec  2 17:03 app.log.1
+```
+
+Décalage d'horloge relevé juste avant l'essai (chrony.txt) : System time 0.000082451 seconds slow of NTP time, Stratum 11, RMS offset 0.000246728 seconds.
+
+Fichiers bruts : gardés sur le PC dans Labo-Wazuh/results/E06-rotation-copytruncate-r1/ (app.log, app.log.1, archives.json, agent-ossec.log, labo-rotation-copytruncate.conf, logrotate.txt, chrony.txt, debut.txt, rotation.txt, resultat.txt). Empreintes SHA-256 calculées avant tout traitement :
+
+<details><summary>SHA256SUMS de E06-rotation-copytruncate-r1</summary>
+
+```
+43c95cc5d13529dd487ecb55a4e4f1b3ad0e6dd55319da57e7236eeada2e8092  agent-ossec.log
+c24b0ab376046bedcc05165bd9f5d19ddbce5683f5f3f98683794312a22bdb9a  app.log
+bafd7a39c63683a57f7a2ddb4f7c291712aa05c60beecf007cce5d7959509722  app.log.1
+ece061e670d3a5bba8c5fb8edf4974d720defc0090386c9f4c15b952ac9196b2  archives.json
+eff19c4d64b0770f2e1871189a4a87535ad4af964c31d885d8d054757a5d9526  chrony.txt
+f309a1f20e5443838128dbc0fee3c14f8ba6f9e6ed9db6db1ee07142f2f47b15  debut.txt
+b460ffcae12c68c3084d3712907a7d9298ab091c3797cfde32250a6763ec4e81  labo-rotation-copytruncate.conf
+d74a2efad52209c55818d6b9a6ec95931207141e00aa1ff6d771efc68784bc5e  logrotate.txt
+c858b9d828438029709fc1a4256f0f3021d58dc31bb76d1d0f3c34ea0c652fee  rotation.txt
+```
+
+</details>
+
+Sortie de logrotate : identique à E05-copytruncate (p. 27) : copie de app.log dans app.log.1, puis vidage de app.log.
+
+Sortie de compare.py :
+```
+RUN=E06-rotation-copytruncate-r1
+écrites            : 6000
+reçues (distinctes): 5972
+perdues            : 28
+   SEQ 2196 à 2223 (28 lignes), écrites entre 1796227432.3 et 1796227433.7 (epoch)
+doublons           : 0
+écart timestamp Wazuh - heure d'écriture : min 0.0 s, médiane 1.2 s, max 44.6 s
+lignes avec un écart > 5 s : 831
+```
+
+Heures (heure de Paris) :
+
+| Événement | Epoch | Heure |
+|---|---|---|
+| début du générateur (debut.txt) | 1796227322.559 | 17:02:02.559 |
+| première ligne perdue (SEQ 2196) | 1796227432.3 | 17:03:52.3 |
+| dernière ligne perdue (SEQ 2223) | 1796227433.7 | 17:03:53.7 |
+| lancement de logrotate (rotation.txt) | 1796227433.714 | 17:03:53.714 |
+
+Journal de l'agent pendant l'essai :
+```
+2026/12/02 17:00:23 wazuh-agentd: INFO: (4102): Connected to the server ([10.10.10.10]:1514/tcp).
+2026/12/02 17:00:24 wazuh-logcollector: INFO: (1950): Analyzing file: '/var/log/testgen/app.log'.
+```
+Rien d'autre, aucun message sur le vidage.
+
+Observations :
+- 28 lignes perdues, d'un seul bloc, toutes écrites dans les 1,4 s qui précèdent le lancement de logrotate. Aucune ligne perdue après.
+- Aucun doublon.
+- 831 lignes en retard, jusqu'à 44,6 s : celles écrites après le vidage, jusqu'à ce que le logcollector le voie (831 lignes = 41,5 s d'écriture).
+- La rotation a eu lieu 111 s après debut.txt au lieu de 120 s : la commande de rotation a été lancée quelques secondes avant le générateur. Sans effet, l'heure est enregistrée.
+
+Pour comprendre :
+Le logcollector ne lit pas le fichier en continu : il passe le lire régulièrement. C'est ce qui explique l'écart normal d'environ 1 s mesuré dans tous les essais (E00, p. 11). À chaque instant, il y a donc à peu près la dernière seconde de lignes écrites mais pas encore lues. En mode create, ce n'est pas grave : l'ancien fichier reste ouvert et le logcollector finit de le lire. En mode copytruncate, ces lignes sont copiées dans app.log.1 (que l'agent ne surveille pas), puis effacées de app.log par le vidage : le logcollector ne les verra jamais.
+
+Interprétation :
+- La prédiction est juste sur le fond (quelques lignes perdues au moment de la rotation, puis des lignes en retard, rien perdu ensuite), mais pas sur le détail : 28 lignes au lieu de moins de 20, et ce ne sont pas des lignes écrites entre la copie et le vidage (elles sont toutes écrites avant le lancement de logrotate), mais des lignes écrites avant la copie et pas encore lues. Les lignes écrites entre la copie et le vidage, s'il y en a, en font sans doute partie : la copie de 250 Ko est très rapide.
+- C'est exactement le mécanisme de H3 (les lignes pas encore lues du fichier tourné sont perdues), mais à petite échelle : environ une seconde de lignes, et seulement en mode copytruncate.
+- Le vidage est vu environ 42 à 45 s après (sous les 64 s), puis le fichier est relu depuis le début : pas d'autre perte.
+
+Bilan de E05 et E06 (H3) :
+
+| | create | copytruncate |
+|---|---|---|
+| sans panne (E06) | 0 perte ; lignes en retard jusqu'à 56 s | 28 pertes (lignes pas encore lues) ; lignes en retard jusqu'à 45 s |
+| pendant une panne de 2 min (E05) | 1 777 pertes = calcul de E01 (1 776) | 1 577 pertes = calcul de E01 (environ 1 580) |
+
+- H3 n'est vérifiée qu'en partie. Une rotation pendant la panne n'ajoute pas de perte visible : quand elle arrive, la file est déjà pleine et le logcollector jette déjà presque tout ce qu'il lit. Les 28 lignes du mode copytruncate, si elles existent aussi en E05, sont noyées dans le bloc de pertes de la panne.
+- Sans panne, le mode create ne perd rien, le mode copytruncate perd environ une seconde de lignes.
+- Les deux modes retardent les lignes écrites juste après la rotation, jusqu'à environ une minute (délai de vérification du logcollector), ce qui touche aussi H4.
+- Un seul essai par variante.
+
+Prochaine étape :
+Tous les essais du protocole v2 sont faits. Bilan final en p. 30.
+
+Visa encadrant :            Date :
+
+---
+
+## [p. 30] 2026-12-02 - Bilan final
+
+> **En bref :** quand le serveur Wazuh est injoignable, l'agent ne garde qu'environ 1 024 lignes avec les réglages par défaut, soit moins d'une minute à 20 lignes par seconde ; tout le reste est perdu. Les lignes gardées arrivent sans doublon, mais rangées à l'heure de leur réception, jusqu'à 6 min trop tard dans nos essais. Les pertes se règlent en agrandissant deux files de l'agent.
+
+Rappel de la question (p. 05) :
+Quand le serveur Wazuh est injoignable, est-ce que les logs du poste remontent tous au retour, sans perte, sans doublon, avec la bonne heure ? Selon la panne, sa durée et la configuration de l'agent ?
+
+Cadre des résultats : Wazuh 4.14.11, deux VM Ubuntu 24.04 sur un réseau isolé, un fichier texte au format syslog, 20 lignes par seconde, pannes de 1 à 6 min, un seul essai par cas.
+
+### Tous les essais
+
+| Essai | Page | Situation | Lignes perdues | Prédiction écrite avant | Doublons | Écart max |
+|---|---|---|---|---|---|---|
+| E00 | 11 | sans panne | 0 sur 3 598 | 0 | 0 | 2,3 s |
+| E01-1min | 12 | serveur arrêté 1 min | 593 | 0 (H1) : fausse | 0 | 82 s |
+| E01-2min | 13 | serveur arrêté 2 min | 1 734 | environ 1 740 (file de 1 024) | 0 | 137 s |
+| E01-6min | 14 | serveur arrêté 6 min | 6 379 | environ 6 540 (file de 1 024) | 0 | 372 s |
+| E02-1min | 16 | réseau coupé 1 min | 731 | 0 : fausse | 0 | 26 s |
+| E02-2min | 17 | réseau coupé 2 min | 1 069 | environ 730 : en partie | 0 | 97 s |
+| E02-6min | 18 | réseau coupé 6 min | 5 711 | environ 5 900 | 0 | 344 s |
+| E03 | 19 | 6 min, client_buffer 20 000 | 6 577 | environ 6 400 (file de 1 024) | 0 | 382 s |
+| E03b | 20 | 6 min, file logcollector 10 000 + client_buffer 20 000 | 0 | 0 | 0 | 372 s |
+| E03c | 21 | 6 min, file logcollector 10 000 seule | 2 424 | débordement du client_buffer | 0 | 372 s |
+| E04-yes | 23 | 3 min, agent redémarré, only-future-events yes | 2 916 | environ 2 800 | 0 | 102 s |
+| E04-no | 24 | 3 min, agent redémarré, only-future-events no | 2 912 | environ 2 900 | 0 | 136 s |
+| E05-create | 26 | 2 min, rotation create | 1 777 | calcul de E01 (1 776) | 0 | 142 s |
+| E05-copytruncate | 27 | 2 min, rotation copytruncate | 1 577 | calcul de E01 (environ 1 580) | 0 | 132 s |
+| E06-create | 28 | rotation create, sans panne | 0 | 0, lignes en retard | 0 | 56 s |
+| E06-copytruncate | 29 | rotation copytruncate, sans panne | 28 | moins de 20 | 0 | 45 s |
+
+### Réponse à la question
+
+- **Toutes les lignes ne remontent pas.** Pendant une panne, le logcollector met de côté les lignes dans une file de 1 024 places, puis jette les suivantes jusqu'au retour du serveur. Avec les réglages par défaut : pertes ≈ débit × durée du blocage - 1 024. À 20 lignes par seconde, la marge n'est que de 51 s.
+- **Le type de panne compte.** Quand le serveur est arrêté, l'agent le voit tout de suite. Quand le réseau est coupé sans prévenir, l'agent ne s'en aperçoit qu'au bout d'environ 60 s, et perd en plus ce qui était parti dans la connexion morte (le tampon TCP, 490 à 730 lignes dans nos essais).
+- **La configuration compte.** Il y a deux files à la suite : celle du logcollector (1 024 par défaut, réglable avec l'option interne logcollector.queue_size) et le client_buffer (5 000 par défaut). Pour une panne franche, les pertes suivent : max(0, débit × blocage - la plus petite des deux files). Avec les deux files agrandies (10 000 et 20 000), une panne de 6 min n'a fait perdre aucune ligne.
+- **Il n'y a jamais de doublon**, dans aucun des 16 essais.
+- **L'heure n'est pas la bonne** pour les lignes gardées pendant une panne. Wazuh leur donne l'heure de leur réception : l'écart maximal suit la durée du blocage (jusqu'à 382 s). L'heure réelle reste lisible dans le texte de la ligne (full_log).
+- **Redémarrer l'agent pendant la panne** efface ce qu'il avait en mémoire. Avec only-future-events à no, il relit ce qui a été écrit pendant son arrêt, mais si le serveur est toujours absent, ça ne réduit pas le total des pertes.
+- **La rotation du fichier** ne fait presque rien perdre : rien en mode create, environ une seconde de lignes en mode copytruncate. Elle retarde par contre jusqu'à environ une minute les lignes écrites juste après, même sans panne.
+
+### Ce que deviennent les hypothèses
+
+| Hypothèse | Verdict | En une phrase |
+|---|---|---|
+| H1 (capacité 5 000) | réfutée telle quelle, mécanisme juste | l'agent garde puis jette au-delà d'une capacité, mais la limite par défaut est la file de 1 024 du logcollector, pas le client_buffer ; le client_buffer ne limite que si l'autre file est plus grande |
+| H2 (redémarrage) | vérifiée | la mémoire de l'agent est perdue ; only-future-events à no relit les lignes de l'arrêt, sans réduire les pertes si le serveur est toujours absent |
+| H3 (rotation) | vérifiée en partie | seules les lignes pas encore lues sont perdues en mode copytruncate (environ 1 s) ; rien en mode create ; pendant une panne, l'effet est noyé dans les pertes de la panne |
+| H4 (horodatage) | vérifiée | le timestamp est l'heure de réception ; l'écart suit la durée du blocage, et la rotation ajoute jusqu'à environ 1 min |
+
+### Ce qu'on peut en tirer pour un vrai poste
+
+Ces pistes viennent de nos essais en laboratoire ; elles ne sont pas testées sur un vrai réseau.
+- Ne pas compter sur la configuration par défaut pour tenir une panne : elle couvre moins d'une minute à 20 lignes par seconde, et encore moins sur un poste très actif.
+- Agrandir les deux files ensemble (logcollector.queue_size dans local_internal_options.conf, et queue_size du client_buffer dans ossec.conf), à au moins débit × durée de panne à couvrir. Agrandir une seule des deux ne suffit pas (E03, E03c). Le coût en mémoire n'a pas été mesuré.
+- Surveiller dans le journal des agents les messages "message queue is full" et "Agent buffer is full" : ce sont les seuls signes que des lignes ont été perdues. Le serveur, lui, ne voit rien.
+- Pour reconstituer une chronologie après une panne, se fier à l'heure écrite dans la ligne (full_log), pas au timestamp de Wazuh.
+- Préférer la rotation en mode create, avec un signal au programme qui écrit, au mode copytruncate.
+
+### Limites
+
+- Un seul essai par cas (protocole v2, p. 22) : on ne connaît pas la dispersion des résultats. Les calculs tombent juste à quelques dizaines de lignes près et les messages du journal se répètent dans le même ordre, ce qui laisse penser que le comportement est stable, sans le prouver.
+- Une seule version de Wazuh (4.14.11), un seul débit (20 lignes par seconde, régulier), un seul type de source (un fichier texte), pannes de 6 min au plus.
+- Coupure réseau (E02) testée seulement avec la configuration par défaut.
+- Pas testé : redémarrage de l'agent alors que le serveur répond, coût en mémoire des grandes files, débit irrégulier, plusieurs fichiers surveillés, Wazuh 5.0 (envoi par lots en HTTPS, p. 01).
+- Trois petits écarts au protocole, sans effet sur les comptages : relevé chrony fait trop tôt en E00 et E04-yes, recalage de l'horloge de 1,1 s pendant E04-yes (vérifié, p. 23), 5 997 lignes au lieu de 6 000 en E06-create (non expliqué, p. 28).
+
+### Pour aller plus loin
+
+- Répéter les cas principaux (E01-6min, E02-2min, E03b, E03c) pour mesurer la dispersion.
+- Trouver la taille des deux files qui tient une panne donnée sans perte, et mesurer la mémoire utilisée par l'agent.
+- Refaire E02 (coupure silencieuse) avec les files agrandies : la perte du tampon TCP au début reste-t-elle ?
+- Tester un redémarrage de l'agent avec le serveur disponible, avec only-future-events yes et no.
+- Refaire les essais principaux avec Wazuh 5.0 quand il sera sorti.
+
+Visa encadrant :            Date :
+
+---
+
+## [Bilan] 2026-12-02 - Pistes et explications écartées
 
 Récapitulatif des idées abandonnées au fil des essais, avec la page où chacune est discutée.
 
@@ -2818,6 +3389,7 @@ Récapitulatif des idées abandonnées au fil des essais, avec la page où chacu
 | C'est le client_buffer qui limite (avec les réglages par défaut) | documentation Wazuh, H1 | avec 20 000 places au lieu de 5 000, on perd exactement autant ; en agrandissant la file du logcollector à la place, on ne perd plus rien | p. 19 et 20 |
 | Agrandir seulement la file du logcollector suffit | mon hypothèse après E03b | avec le client_buffer par défaut, il déborde au retour du serveur : 2 424 pertes | p. 21 |
 | only-future-events à no évite les pertes d'un redémarrage de l'agent | H2, documentation Wazuh | les lignes de l'arrêt sont relues, mais si le serveur est toujours absent elles prennent la place d'autres lignes : 2 912 pertes contre 2 916 | p. 24 |
+| Une rotation pendant la coupure fait perdre beaucoup de lignes non lues | H3 | la rotation n'ajoute pas de perte visible pendant une panne ; sans panne, rien en mode create, 28 lignes en mode copytruncate | p. 26 à 29 |
 | Les pertes ont lieu pendant la coupure | H1 | quand le client_buffer est la limite, elles ont lieu au retour du serveur, quand tout repart d'un coup | p. 21 |
 
 Les sources lues mais écartées sont expliquées en p. 04.
@@ -3004,6 +3576,7 @@ Changements par essai (faits après le retour au snapshot, jamais enregistrés d
 | E03b | comme E03, plus `logcollector.queue_size=10000` ajouté à /var/ossec/etc/local_internal_options.conf (p. 20) |
 | E03c | seulement `logcollector.queue_size=10000` dans local_internal_options.conf, client_buffer laissé à 5000 (p. 21) |
 | E04-no | `<only-future-events>no</only-future-events>` ajouté dans le bloc localfile de app.log (p. 24) |
+| E05, E06 | aucun changement de l'agent ; fichiers de configuration de logrotate créés dans /etc (p. 25) |
 
 ### A4. Configuration du serveur (siem-01)
 
