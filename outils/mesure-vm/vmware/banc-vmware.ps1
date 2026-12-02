@@ -83,7 +83,7 @@ foreach ($e in $etapes) {
     $vmx = Get-Content $MGR
     $dev = ($vmx | Select-String '^ethernet0.virtualDev' | ForEach-Object { ($_ -split '"')[1] }) | Select-Object -First 1
     if (-not $dev) { $dev = "e1000" }
-    $kv = $HEURE + $RESEAU + @{ "numvcpus"="4"; "memsize"="8192"; "ethernet0.virtualDev"=$dev; "ethernet1.virtualDev"=$dev; "displayName"="manager-4.14.11" }
+    $kv = $HEURE + $RESEAU + @{ "numvcpus"="4"; "memsize"="8192"; "virtualhw.version"="19"; "floppy0.present"="FALSE"; "ethernet0.virtualDev"=$dev; "ethernet1.virtualDev"=$dev; "displayName"="manager-4.14.11" }
     Set-Vmx $MGR $kv
     Log "manager importe, carte reseau $dev"
   }
