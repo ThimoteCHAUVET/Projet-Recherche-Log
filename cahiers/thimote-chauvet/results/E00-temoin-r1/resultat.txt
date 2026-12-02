@@ -1,7 +1,0 @@
-RUN=E00-temoin-r1
-écrites            : 3598
-reçues (distinctes): 3598
-perdues            : 0
-doublons           : 0
-écart timestamp Wazuh - heure d'écriture : min 0.1 s, médiane 1.1 s, max 2.3 s
-lignes avec un écart > 5 s : 0
