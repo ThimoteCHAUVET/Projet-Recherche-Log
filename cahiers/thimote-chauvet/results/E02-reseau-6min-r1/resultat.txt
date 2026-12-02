@@ -1,0 +1,9 @@
+RUN=E02-reseau-6min-r1
+écrites            : 15600
+reçues (distinctes): 9889
+perdues            : 5711
+   SEQ 2276 à 2764 (489 lignes), écrites entre 1796202137.2 et 1796202161.6 (epoch)
+   SEQ 4376 à 9597 (5222 lignes), écrites entre 1796202242.2 et 1796202503.3 (epoch)
+doublons           : 0
+écart timestamp Wazuh - heure d'écriture : min 0.1 s, médiane 1.2 s, max 343.6 s
+lignes avec un écart > 5 s : 1620
