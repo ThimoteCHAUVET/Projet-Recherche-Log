@@ -9,6 +9,7 @@ Ce cahier est le seul document du projet pour ma partie : tout ce qu'il faut pou
 
 | Page | Date | Titre |
 |---|---|---|
+| - | - | Le projet en bref, le trajet d'une ligne de log, les pistes écartées, le glossaire (juste après ce sommaire) |
 | 01 | 2026-12-01 | Fiche de lecture : documentation Wazuh (file de l'agent, localfile) |
 | 02 | 2026-12-01 | Fiche de lecture : réponses du forum Wazuh sur l'agent déconnecté |
 | 03 | 2026-12-01 | Fiche de lecture : Arnus (2017) |
@@ -30,9 +31,105 @@ Ce cahier est le seul document du projet pour ma partie : tout ce qu'il faut pou
 | 19 | 2026-12-02 | E03 : serveur arrêté 6 min avec client_buffer à 20 000 (r1) |
 | A | - | Annexes : code de gen.py et compare.py, configurations |
 
+
+## Le projet en bref
+
+Un **SIEM** est un serveur qui rassemble les journaux (les « logs ») de toutes les machines d'un réseau. Il sert à repérer une attaque pendant qu'elle a lieu, et à reconstituer après coup ce qui s'est passé. Sur chaque poste, un petit programme, l'**agent**, lit les journaux et les envoie au serveur. Nous utilisons Wazuh, un SIEM libre très répandu.
+
+**La question :** que deviennent les lignes de log écrites sur un poste pendant que le serveur est injoignable (panne, maintenance, coupure réseau) ? Est-ce qu'elles arrivent toutes au retour du serveur, une seule fois, avec la bonne heure ? C'est important parce qu'une ligne perdue, c'est une action qui n'apparaîtra jamais dans l'enquête. Un attaquant qui agit pendant une coupure pourrait passer inaperçu.
+
+**La méthode :** deux machines virtuelles (un serveur Wazuh, un poste avec l'agent). Un petit programme écrit sur le poste des lignes numérotées (1, 2, 3...) à vitesse fixe. On provoque une panne, puis on regarde quels numéros manquent côté serveur, lesquels sont arrivés deux fois, et avec quel retard.
+
+**Ce qu'on a trouvé au 2 décembre** (un seul essai par cas pour l'instant, les répétitions restent à faire) :
+- Sans panne, rien ne se perd (E00, p. 11).
+- Serveur arrêté : l'agent met de côté environ 1 024 lignes, puis jette toutes les suivantes jusqu'au retour du serveur. À 20 lignes par seconde, ça ne fait que 51 s de marge. Pour 6 min de panne, environ 6 400 lignes perdues (E01, p. 12 à 14).
+- Réseau coupé sans prévenir : même chose, et en plus 490 à 730 lignes perdues au tout début, parties dans une connexion qui ne répondait plus (E02, p. 15 à 18).
+- Agrandir la réserve de l'agent dont parle la documentation (client_buffer, de 5 000 à 20 000) ne change rien. La vraie limite est une autre file, de 1 024 lignes, peu documentée (E03, p. 19).
+- Les lignes gardées arrivent avec l'heure de réception, pas l'heure où elles ont été écrites : jusqu'à 6 min de décalage dans le SIEM.
+- Aucun doublon dans aucun essai.
+
+## Le trajet d'une ligne de log
+
+Pour suivre les résultats, il faut avoir en tête les étapes que traverse une ligne entre le poste et le serveur. Les noms en `wazuh-...` sont les programmes qui composent l'agent et le serveur.
+
+```
+POSTE-01 (le poste surveillé)
+  gen.py écrit une ligne numérotée dans /var/log/testgen/app.log
+      |
+      v
+  wazuh-logcollector : lit le fichier ligne par ligne
+      |   file d'attente interne de 1 024 lignes        <- pertes de E01, E02 (2e bloc) et E03
+      v
+  wazuh-agentd : prépare l'envoi vers le serveur
+      |   client_buffer : 5 000 événements, envoyés à 500 par seconde au maximum
+      v
+  tampon d'envoi TCP du système (Send-Q)                <- pertes du début de E02
+      |
+      |   réseau privé "labo", TCP port 1514
+      v
+SIEM-01 (le serveur)
+  wazuh-manager : reçoit l'événement et lui donne une heure (timestamp)
+      |
+      v
+  /var/ossec/logs/archives/archives.json : tout ce qui a été reçu
+```
+
+## Pistes et explications écartées
+
+| Piste | D'où elle venait | Pourquoi on l'a écartée | Page |
+|---|---|---|---|
+| L'agent garde jusqu'à 5 000 lignes pendant une panne (H1) | documentation Wazuh | on perd des lignes dès 1 min de panne (593), bien avant 5 000 lignes | p. 12 à 14 |
+| Pendant une panne, l'agent ne garde rien | forum Wazuh, 2021 | environ 1 000 lignes sont gardées puis envoyées à chaque essai | p. 12 |
+| Si le réseau revient vite, TCP renvoie tout et rien n'est perdu | ma prédiction pour E02 | 731 lignes perdues pour 1 min de coupure | p. 16 |
+| L'agent ne réagit qu'au retour du réseau | mon explication après E02 1 min | à 2 et 6 min, il réagit au bout d'environ 60 s, réseau encore coupé | p. 17 |
+| La perte du début de E02 a une taille fixe | mon interprétation après E02 2 min | 730 lignes puis 489 : elle suit la taille du tampon TCP, qui varie | p. 18 |
+| C'est le client_buffer qui limite | documentation Wazuh, H1 | avec 20 000 places au lieu de 5 000, on perd exactement autant | p. 19 |
+
+Les sources lues mais écartées sont expliquées en p. 04.
+
+## Glossaire
+
+| Terme | Explication |
+|---|---|
+| SIEM | Serveur qui centralise les journaux des machines pour détecter les attaques et enquêter. |
+| Wazuh | Le SIEM libre utilisé ici (version 4.14.11). |
+| Agent | Programme installé sur le poste, qui lit les journaux et les envoie au serveur. |
+| Manager | Partie du serveur Wazuh qui reçoit et analyse les événements des agents. |
+| Log, journal | Fichier texte où un programme note ce qu'il fait, une ligne par événement. |
+| syslog | Format classique d'une ligne de log sous Linux : date, nom de la machine, programme, message. |
+| VM | Machine virtuelle : un ordinateur simulé par un logiciel (VMware Workstation) sur un PC. |
+| Snapshot | Photo de l'état d'une VM. Y revenir remet la VM exactement dans cet état. |
+| LAN segment | Réseau privé virtuel de VMware qui ne relie que les VM choisies. |
+| NAT, host-only | Deux modes de carte réseau VMware : NAT donne Internet, host-only ne relie la VM qu'au PC. |
+| SSH | Ouvrir un terminal sur une machine à distance, ici depuis Windows vers les VM. |
+| chrony, NTP | Programme et protocole qui mettent les horloges des machines à la même heure. |
+| Epoch | Façon d'écrire une heure en nombre de secondes depuis le 1er janvier 1970 (ex. 1796204528.924). Pratique pour calculer des durées. |
+| Timestamp | L'heure que Wazuh attache à un événement, celle qui sert à trier dans le SIEM. |
+| full_log | Le texte complet de la ligne reçue, tel qu'il a été écrit sur le poste. |
+| archives.json | Fichier du serveur où Wazuh écrit tous les événements reçus (une fois logall_json activé). |
+| File d'attente, buffer, tampon | Zone où des données attendent avant d'être traitées. Quand elle est pleine, les nouvelles sont refusées. |
+| logcollector | Programme de l'agent qui lit les fichiers surveillés. |
+| agentd | Programme de l'agent qui envoie les événements au serveur. |
+| client_buffer | File d'attente de l'agent décrite par la documentation (5 000 places par défaut). |
+| TCP | Protocole réseau qui transporte les données de façon fiable : chaque envoi est confirmé par le destinataire. |
+| Port 1514 | « Numéro de porte » sur lequel le serveur Wazuh attend les agents. |
+| Send-Q | Quantité de données envoyées par un programme mais pas encore confirmées par le destinataire. |
+| nftables, nft | Le pare-feu de Linux. Une règle « drop » jette des paquets en silence. |
+| notify_time, time-reconnect | Réglages de l'agent : intervalle des signes de vie envoyés au serveur (20 s), et temps sans réponse avant d'abandonner une connexion (60 s). |
+| only-future-events | Réglage de l'agent : au démarrage, ne lire que les nouvelles lignes (yes, par défaut) ou reprendre celles écrites pendant son arrêt (no). |
+| Rotation, logrotate | Remplacement régulier d'un fichier de log par un fichier vide, pour qu'il ne grossisse pas sans fin. |
+| SHA-256 | Empreinte d'un fichier : un code qui change complètement si un seul caractère du fichier change. Sert à prouver qu'il n'a pas été modifié. |
+| Hypothèse réfutable | Hypothèse qui fait une prédiction précise, qu'une expérience peut contredire. |
+| Témoin | Essai sans panne, pour vérifier que le dispositif lui-même ne perd rien. |
+| Blocage | Temps pendant lequel l'agent n'a pas de connexion au serveur (souvent un peu plus long que la panne, le temps que le serveur redémarre). |
+| Médiane | Valeur du milieu : la moitié des lignes a un écart plus petit, l'autre moitié plus grand. |
+| r1, r2... | Numéro de répétition d'un essai. |
+
 ---
 
 ## [p. 01] 2026-12-01 - Fiche de lecture : documentation Wazuh (file de l'agent, localfile)
+
+> **En bref :** la documentation officielle explique que l'agent garde les événements dans une file d'attente avant de les envoyer. C'est de là que vient le chiffre de 5 000 de notre hypothèse H1.
 
 Référence :
 Documentation officielle Wazuh, consultée le 2026-12-01.
@@ -54,6 +151,9 @@ Ce qu'on y trouve :
 - Option only-future-events (défaut yes) : quand le logcollector démarre, il ne lit que les lignes écrites à partir de ce moment. Avec no, il reprend ce qui a été écrit pendant qu'il était arrêté.
 - Pour la 5.0 : l'agent envoie en HTTPS (port 1517) et la section <batch> remplace <client_buffer>. La page ne dit pas ce qui se passe quand le serveur ne répond pas.
 
+Pour comprendre :
+Une file d'attente fonctionne comme une salle d'attente : les événements y patientent avant d'être envoyés au serveur. Si la salle est pleine, les nouveaux arrivants sont refusés, donc perdus. La documentation présente cette file comme un régulateur de débit (le « leaky bucket », un seau percé qui se vide à vitesse constante) pour ne pas inonder le serveur. Elle ne dit pas qu'elle sert de réserve pendant une panne. Toute la question est de savoir si, en pratique, elle joue aussi ce rôle.
+
 Limites annoncées :
 Aucune sur notre question.
 
@@ -69,6 +169,8 @@ Ce que j'en retiens pour le projet :
 ---
 
 ## [p. 02] 2026-12-01 - Fiche de lecture : réponses du forum Wazuh sur l'agent déconnecté
+
+> **En bref :** sur le forum d'entraide de Wazuh, plusieurs personnes ont posé notre question. Les réponses se contredisent et aucune ne s'appuie sur une mesure : c'est ce qui rend le sujet intéressant.
 
 Référence :
 Liste de diffusion Wazuh (Google Groups) et ancienne liste OSSEC, consultées le 2026-12-01.
@@ -91,6 +193,9 @@ Ce qu'on y trouve :
 - 2025 : après une panne du serveur de plusieurs heures, des logs n'ont pas été renvoyés. Un utilisateur signale aussi un serveur bloqué (disque plein) avec le port toujours ouvert : les agents continuent d'envoyer sans que rien ne vérifie l'enregistrement.
 - OSSEC : quand le serveur est hors ligne, l'agent arrête de traiter les nouveaux événements et reprend la lecture au retour, donc rien ne serait perdu.
 
+Pour comprendre :
+Ce sont des listes de diffusion publiques (Google Groups) où les utilisateurs posent des questions et où d'autres utilisateurs, ou parfois des employés de Wazuh, répondent. Ces réponses n'ont pas la valeur d'un article : on ne sait pas toujours qui écrit, ni pour quelle version. On s'en sert seulement pour formuler des hypothèses. Chaque version du forum devient une prédiction qu'une expérience peut confirmer ou contredire.
+
 Limites :
 Pas de version précise, pas d'expérience reproductible, statut des auteurs souvent inconnu.
 
@@ -105,6 +210,8 @@ Ce que j'en retiens pour le projet :
 ---
 
 ## [p. 03] 2026-12-01 - Fiche de lecture : Arnus (2017)
+
+> **En bref :** le travail le plus proche du nôtre : un mémoire de master qui mesure les pertes de logs pendant des pannes, mais avec d'autres outils et sans SIEM. On reprend sa méthode.
 
 Référence :
 Sander Arnus, Providing Reliable Log Delivery and Integrity of Logs, mémoire de master, Tallinn University of Technology, 2017.
@@ -124,6 +231,9 @@ Résultat principal :
 - En configuration par défaut, toutes les solutions perdent des messages.
 - Avec la configuration renforcée, plus aucune perte quand la source est un fichier. Il reste des pertes quand la source est le journal systemd ou le socket.
 
+Pour comprendre :
+rsyslog, syslog-ng et Fluentd sont des programmes qui transportent les logs d'une machine à une autre, comme l'agent Wazuh, mais sans la partie détection d'attaques. Un « tampon » est une zone où on stocke temporairement les messages qu'on ne peut pas envoyer tout de suite. Le résultat qui nous intéresse : avec les réglages par défaut, tous perdent des messages, alors qu'avec des réglages adaptés on peut ne rien perdre. On se demande si c'est pareil pour l'agent Wazuh.
+
 Limites annoncées :
 Messages générés artificiellement, petit labo, interruptions déclenchées à la main, Linux uniquement.
 
@@ -142,13 +252,25 @@ Ce que j'en retiens pour le projet :
 
 ## [p. 04] 2026-12-01 - Sources écartées
 
-- Dörre et Ottenhues, Security Analysis of Forward Secure Log Sealing in Journald (KIT, 2023) : parle de l'intégrité des logs sur la machine, pas de leur envoi vers un SIEM.
-- Scheer, Distributed Logging Transport for Unreliable and Lossy Networks (Université de Liège, 2022) : relais syslog sur un routeur 4G, contexte trop éloigné.
-- Articles de blog qui comparent des "log shippers" : pas de mesure, pas de protocole.
+> **En bref :** trois sources trouvées pendant la recherche, mais qui ne répondent pas à notre question. Je note pourquoi je les écarte, pour qu'on ne perde pas de temps à les relire.
+
+1. **Dörre et Ottenhues, *Security Analysis of Forward Secure Log Sealing in Journald* (KIT, 2023).**
+   - De quoi ça parle : du « scellement » des journaux de journald, le système de logs de Linux. Le scellement ajoute une signature cryptographique qui permet de détecter si quelqu'un a modifié ou effacé des lignes après coup. L'article cherche des failles dans ce mécanisme.
+   - Pourquoi je l'écarte : il traite de la falsification de logs stockés sur la machine, par quelqu'un qui veut cacher ses traces. Nous étudions des lignes qui se perdent en route vers le SIEM, sans que personne n'y touche. Le problème n'est pas le même, et la méthode non plus (analyse cryptographique, pas de mesure de pertes).
+   - Pourrait servir plus tard si on étudie l'intégrité des logs gardés sur le poste pendant une coupure.
+
+2. **Scheer, *Distributed Logging Transport for Unreliable and Lossy Networks* (Université de Liège, 2022).**
+   - De quoi ça parle : faire passer des logs syslog par un relais installé sur un routeur 4G, sur un réseau mobile qui coupe souvent.
+   - Pourquoi je l'écarte : le matériel (un routeur embarqué), le réseau (mobile, instable en permanence) et le logiciel (un système de relais spécifique) n'ont rien à voir avec un agent Wazuh sur un poste de travail en réseau local. Ses chiffres ne se transposent pas à notre cas.
+
+3. **Articles de blog qui comparent des « log shippers »** (programmes qui transportent des logs).
+   - Pourquoi je les écarte : ce sont des avis ou des présentations commerciales. Il n'y a ni protocole ni chiffres qu'on pourrait vérifier, et ils portent souvent sur des versions anciennes. On ne peut pas s'appuyer dessus dans un travail de recherche.
 
 ---
 
 ## [p. 05] 2026-12-01 - Fiche projet
+
+> **En bref :** la page qui résume le projet : la question, les quatre hypothèses à tester, ce qu'on mesure et avec quoi.
 
 Équipe et titre provisoire :
 Thimoté Chauvet, Yassine Abbas et Nathan Buonomo.
@@ -163,8 +285,23 @@ Hypothèses réfutables :
 - H3 (rotation) : une rotation pendant la coupure fait perdre les lignes pas encore lues du fichier tourné. Dépend de H1.
 - H4 (horodatage) : le timestamp utilisé par le dashboard est l'heure de réception, décalée de la durée de la coupure. L'heure d'origine reste seulement dans full_log ou le prédécodeur.
 
+Les hypothèses expliquées :
+
+Une hypothèse « réfutable » fait une prédiction précise (par exemple un nombre de lignes perdues) qu'une expérience peut contredire. Si le résultat contredit la prédiction, l'hypothèse est réfutée. C'est un résultat aussi utile qu'une confirmation : on sait alors que l'idée de départ était fausse et on cherche ce qui se passe vraiment.
+
+- **H1, la capacité.** Pendant la coupure, l'agent continue de lire le fichier et met les lignes de côté dans sa file (5 000 places d'après la documentation, p. 01). Tant que la file n'est pas pleine, rien n'est perdu : tout part au retour du serveur. Une fois pleine, les nouvelles lignes sont jetées. Exemple : à 20 lignes par seconde, 6 min de coupure font 7 200 lignes ; 5 000 sont gardées, 2 200 perdues. H1 est réfutée si on perd des lignes alors que la coupure en produit moins de 5 000, ou si on n'en perd aucune au-delà.
+- **H2, le redémarrage.** Les lignes en attente sont gardées en mémoire vive, pas sur le disque. Si l'agent redémarre pendant la coupure (mise à jour, redémarrage du poste), on s'attend à ce qu'elles soient perdues. Au redémarrage, l'agent peut ensuite soit reprendre le fichier là où il s'était arrêté, soit ne lire que les nouvelles lignes : c'est le réglage only-future-events. Avec yes (le défaut), les lignes écrites pendant que l'agent était arrêté ne seraient jamais lues.
+- **H3, la rotation.** Sur un vrai système, les fichiers de log sont régulièrement remplacés par un fichier vide pour ne pas grossir sans fin (rotation). Soit app.log est renommé en app.log.1 et un nouvel app.log est créé (mode create), soit il est copié puis vidé (mode copytruncate). Si l'agent est bloqué par la coupure au moment de la rotation, les lignes qu'il n'a pas encore lues dans l'ancien fichier risquent d'être oubliées. Ça dépend de H1, puisque c'est la capacité de la file qui dit jusqu'où l'agent a lu.
+- **H4, l'horodatage.** Chaque ligne a deux heures possibles : celle où elle a été écrite sur le poste, et celle où le serveur l'a reçue. En temps normal, elles diffèrent d'une seconde environ. Après une coupure, les lignes gardées arrivent en retard. Si le SIEM les range à l'heure de réception, une action faite à 10:42 apparaîtra à 10:48, et la chronologie de l'enquête sera fausse. L'heure d'origine reste lisible dans le texte de la ligne (full_log), mais ce n'est pas elle qui sert à trier.
+
 Métriques envisagées :
 Lignes perdues, doublons, écart entre timestamp Wazuh et heure d'écriture, heures de déconnexion et de reconnexion.
+
+Les métriques expliquées :
+- lignes perdues : numéros écrits sur le poste mais jamais arrivés sur le serveur
+- doublons : lignes arrivées deux fois (ça fausserait les comptages et pourrait déclencher de fausses alertes)
+- écart d'horodatage : timestamp donné par Wazuh moins heure réelle d'écriture ; il mesure le retard et teste H4
+- heures de déconnexion et de reconnexion : écrites par l'agent dans son propre journal, elles disent quand il a vu la panne
 
 Environnement et outils :
 2 VM Ubuntu 24.04 sur réseau isolé (Wazuh 4.14 tout-en-un et un poste avec l'agent), chrony, nftables, logrotate, gen.py et compare.py.
@@ -184,6 +321,8 @@ Visa encadrant :            Date :
 ---
 
 ## [p. 06] 2026-12-01 - Protocole v1
+
+> **En bref :** le protocole écrit avant de commencer : quels essais, dans quel ordre, ce qu'on attend, et comment se déroule chaque essai. Le fixer à l'avance évite d'adapter la méthode aux résultats.
 
 Objectif :
 Écrire le protocole avant de toucher aux VM, pour tester H1 à H4 (p. 05).
@@ -223,6 +362,13 @@ Essais prévus :
 | E05 | H3 | coupure 2 min, rotation à 1 min, en create puis en copytruncate |
 | E06 | H3 (témoin) | mêmes rotations sans coupure |
 
+Pourquoi ces choix :
+- **20 lignes par seconde** : un débit modeste pour un poste, mais suffisant pour atteindre 5 000 lignes en un peu plus de 4 min. Le même débit pour tous les essais permet de les comparer.
+- **1, 2 et 6 min** : deux durées où, d'après H1, la coupure produit moins de 5 000 lignes (0 perte attendue), et une où elle en produit plus (environ 2 200 pertes attendues).
+- **Deux types de panne.** « Serveur arrêté » correspond à une maintenance ou un plantage du serveur : sa connexion est fermée proprement et l'agent est prévenu tout de suite. « Réseau coupé » correspond à un câble débranché, un pare-feu ou un lien qui tombe : les paquets disparaissent sans que personne ne prévienne l'agent. On s'attend à ce que l'agent ne réagisse pas de la même façon.
+- **E03** change une seule chose par rapport à E01 6 min : la taille du client_buffer. Si les pertes disparaissent avec 20 000 places, c'est cette file qui limitait.
+- **E05 et E06** : la rotation testée avec et sans coupure, pour séparer l'effet de la rotation de celui de la coupure.
+
 H4 est mesurée dans tous les essais.
 
 Prédictions pour E01 et E02 à 20 lignes/s (seuil de 5 000 lignes atteint vers 4 min 10) :
@@ -246,9 +392,15 @@ Déroulé d'un essai :
 10. calculer les sha256 avant tout traitement
 11. lancer compare.py et noter le résultat dans le cahier
 
+Pourquoi ce déroulé :
+- le retour au snapshot fait partir chaque essai du même état (même configuration, file vide), pour qu'un essai n'influence pas le suivant
+- les 2 min avant la panne vérifient que tout marche normalement ; les 5 min après laissent arriver tout ce qui a été gardé
+- les empreintes sha256 sont calculées avant de toucher aux fichiers, pour pouvoir prouver plus tard que les données brutes n'ont pas été modifiées
+- les 5 répétitions servent à voir si les chiffres varient d'un essai à l'autre ; un essai seul peut tomber sur un hasard
+
 Pannes :
 - serveur arrêté : sudo systemctl stop wazuh-manager, puis start
-- réseau coupé : règle nft sur le poste qui jette les paquets vers le port 1514, puis suppression de la table
+- réseau coupé : règle nft sur le poste qui jette les paquets vers le port 1514, puis suppression de la table. nft est le pare-feu de Linux ; « jeter » (drop) veut dire que les paquets disparaissent sans aucune réponse. Pour l'agent, c'est comme si le câble était débranché.
 
 Répétitions : un premier essai par cas pour vérifier que tout marche, puis 5 répétitions. On garde aussi les essais ratés.
 
@@ -267,6 +419,8 @@ Visa encadrant :            Date :
 
 ## [p. 07] 2026-12-01 - Installation des deux VM (Ubuntu, réseau, dossier partagé)
 
+> **En bref :** création des deux machines virtuelles, siem-01 (le serveur) et poste-01 (le poste surveillé), reliées par un réseau privé, avec un dossier partagé avec le PC pour les outils et les résultats.
+
 Objectif :
 Préparer l'environnement prévu dans le protocole v1 (p. 06) : deux VM Ubuntu Server reliées par un réseau isolé.
 
@@ -275,6 +429,9 @@ Environnement :
 - Image : ISO Ubuntu Server 24.04 LTS (live server, amd64)
 - siem-01 : 4 vCPU, 8 Go de RAM, disque 50 Go
 - poste-01 : 2 vCPU, 2 Go de RAM, disque 20 Go
+
+Pour comprendre :
+Une machine virtuelle est un ordinateur simulé par un logiciel (VMware Workstation) sur mon PC. Chaque VM a deux cartes réseau. La première (NAT) donne accès à Internet pour installer les logiciels ; elle sera coupée avant les essais. La seconde est branchée sur un « LAN segment », un réseau privé virtuel qui ne relie que les deux VM : c'est par là que passent les logs. Le dossier partagé permet d'échanger des fichiers entre le PC et les VM sans passer par le réseau : les outils y sont posés, et les résultats y sont écrits directement. On travaille sans interface graphique (Ubuntu Server), en ligne de commande.
 
 Création de chaque VM dans VMware :
 1. File > New Virtual Machine > Typical, image ISO ci-dessus, nom siem-01 (ou poste-01), taille du disque comme ci-dessus.
@@ -455,8 +612,13 @@ Visa encadrant :            Date :
 
 ## [p. 08] 2026-12-01 - Installation de Wazuh 4.14.11 sur siem-01
 
+> **En bref :** installation du serveur Wazuh sur siem-01 avec le script officiel, et activation de l'enregistrement de tous les événements reçus.
+
 Objectif :
 Installer le serveur Wazuh tout-en-un (manager, indexer, dashboard) sur siem-01 et activer l'archivage de tous les événements, comme prévu dans le protocole v1 (p. 06).
+
+Pour comprendre :
+L'installation « tout-en-un » regroupe trois parties sur la même machine : le manager (reçoit et analyse les événements des agents), l'indexer (la base de données qui les stocke pour les recherches) et le dashboard (l'interface web). Par défaut, Wazuh ne garde que les événements qui déclenchent une alerte. Avec le réglage logall_json, il écrit aussi tous les autres dans archives.json : c'est ce fichier qui nous permet de compter exactement ce qui est arrivé. tmux garde un terminal ouvert sur la VM même si la connexion SSH tombe : utile pour une installation de 30 min.
 
 Commandes :
 ```
@@ -580,6 +742,8 @@ Visa encadrant :            Date :
 
 ## [p. 09] 2026-12-01 - Agent sur poste-01, fichier surveillé, horloges, premiers tests
 
+> **En bref :** installation de l'agent sur poste-01, réglage des horloges, et premiers tests de bout en bout. Un premier test raté (TEST1) a montré que le fichier surveillé doit exister avant le démarrage de l'agent.
+
 Objectif :
 Finir l'environnement du protocole v1 (p. 06) : agent installé, fichier de test surveillé, horloges synchronisées, et vérifier que la chaîne complète ne perd rien hors panne.
 
@@ -608,6 +772,9 @@ sudo nano /var/ossec/etc/ossec.conf        # bloc ci-dessus ajouté dans la dern
 sudo systemctl restart wazuh-agent
 ```
 Les autres réglages de l'agent sont ceux par défaut ; les blocs qui comptent pour les essais sont recopiés en annexe A3.
+
+Pour comprendre :
+Pour mesurer un retard à la seconde près, les deux machines doivent avoir la même heure. Si l'horloge du poste avançait de 3 s, on croirait voir 3 s de retard qui n'existent pas. chrony synchronise les horloges : siem-01 sert de référence et poste-01 se cale dessus. L'écart mesuré est de l'ordre du dixième de milliseconde, négligeable devant nos mesures. Dans `chronyc sources`, « ^* » devant 10.10.10.10 veut dire que poste-01 est bien calé sur siem-01.
 
 Horloges (chrony) :
 - siem-01 : /etc/chrony/conf.d/labo.conf avec "allow 10.10.10.0/24" et "local stratum 10"
@@ -689,12 +856,17 @@ Visa encadrant :            Date :
 
 ## [p. 10] 2026-12-01 - Coupure d'Internet et snapshot témoin
 
+> **En bref :** on coupe l'accès à Internet des VM (le labo doit être isolé), on vérifie que tout marche encore, et on fige l'état de départ des essais dans un snapshot.
+
 Objectif :
 Isoler le labo d'Internet comme le demandent les règles, en gardant l'accès SSH depuis le PC, puis figer l'état témoin.
 
 Ce que j'ai fait :
 - Sur les deux VM, la carte 1 (ens33) passe de NAT à Host-only dans VMware (Settings > Hardware > Network Adapter).
 - Le LAN segment "labo" (ens34) ne change pas.
+
+Pour comprendre :
+En mode host-only, la carte réseau ne relie plus la VM qu'au PC : plus d'Internet, mais SSH depuis Windows marche toujours. Le snapshot est une photo de chaque VM ; revenir au snapshot avant un essai remet la VM exactement dans cet état, avec la même configuration et sans reste de l'essai précédent.
 
 Réseau après la modification :
 
@@ -747,8 +919,13 @@ Visa encadrant :            Date :
 
 ## [p. 11] 2026-12-01 - E00 : témoin sans coupure
 
+> **En bref :** essai de contrôle sans panne : 3 598 lignes écrites, 3 598 reçues. La chaîne ne perd rien en temps normal, donc les pertes vues ensuite viennent bien des pannes.
+
 Objectif :
 Vérifier que la chaîne complète ne perd rien et ne double rien en fonctionnement normal, et mesurer l'écart d'horodatage de référence. Si le témoin perd des lignes, les autres essais n'ont pas de sens.
+
+Pour comprendre :
+Un témoin est un essai où on ne provoque rien, pour vérifier que le dispositif lui-même ne crée pas d'erreurs. Si le témoin perdait des lignes, on ne saurait pas si les pertes des autres essais viennent de la panne ou du dispositif.
 
 Hypothèse :
 Aucune perte, aucun doublon, écart d'horodatage de l'ordre de la seconde (comme TEST2 et TEST3, p. 09 et 10).
@@ -827,6 +1004,8 @@ Visa encadrant :            Date :
 
 ## [p. 12] 2026-12-01 - E01 : serveur arrêté 1 min (r1)
 
+> **En bref :** premier essai avec panne : le serveur est arrêté 1 min. Contrairement à H1, on perd 593 lignes. L'agent garde environ 1 000 lignes, puis jette les suivantes jusqu'au retour du serveur.
+
 Objectif :
 Tester H1 avec une coupure franche du serveur (arrêt du service wazuh-manager) pendant 1 min.
 
@@ -887,6 +1066,12 @@ b56e31e315aec2691c2b4efb5abd78540cd17a5baff1af2a8245b141761b3030  panne-fin.txt
 
 </details>
 
+Pour comprendre :
+Comment lire la sortie de compare.py (code en annexe A2) :
+- « perdues » : les numéros SEQ écrits sur le poste et jamais arrivés, avec les plages de numéros et leurs heures d'écriture
+- « écart » : le retard entre l'écriture d'une ligne et l'heure que Wazuh lui a donnée
+- « lignes avec un écart > 5 s » : celles qui ont été gardées pendant la panne et sont arrivées en retard (en temps normal, l'écart est d'environ 1 s, p. 11)
+
 Sortie de compare.py :
 ```
 RUN=E01-stop-1min-r1
@@ -929,6 +1114,9 @@ Observations :
 - Écart au protocole : la panne a démarré 112 s après le générateur au lieu de 120 s (j'ai validé la commande sur siem-01 quelques secondes avant de lancer le générateur). Sans effet sur la mesure, les heures exactes sont enregistrées.
 - Le journal contient aussi des lignes plus anciennes (17:29, 18:06, 19:18), d'avant l'essai.
 
+Pour comprendre :
+Le schéma du début du cahier aide ici. L'agent est fait de plusieurs programmes : wazuh-logcollector lit le fichier et passe les lignes à wazuh-agentd, qui les envoie au serveur. Entre les deux, il y a une file d'attente de 1 024 lignes. Le journal montre que dès que la connexion est perdue, le logcollector se met en pause (« Process locked ») : il lit encore, mais ne peut plus rien transmettre. Sa file se remplit en 51 s (1 024 lignes à 20 par seconde), puis tout ce qui arrive ensuite est jeté (« Log lines may be lost »). À ce stade, on ne sait pas encore si le client_buffer de 5 000 joue un rôle : c'est l'objet de E03 (p. 19).
+
 Interprétation :
 - H1 telle que formulée est réfutée sur cet essai : avec 1 200 lignes pendant la coupure, bien en dessous de 5 000, on perd déjà 593 lignes.
 - L'autre version ("rien n'est ajouté pendant la coupure") est réfutée aussi : environ 1 000 lignes écrites pendant la coupure ont été gardées puis envoyées au retour.
@@ -952,6 +1140,8 @@ Visa encadrant :            Date :
 ---
 
 ## [p. 13] 2026-12-01 - E01 : serveur arrêté 2 min (r1)
+
+> **En bref :** même essai avec 2 min de panne : 1 734 lignes perdues, ce qui correspond au calcul « tout ce qui dépasse 1 024 lignes est perdu ». La limite de 5 000 de H1 ne joue pas.
 
 Objectif :
 Même essai que p. 12 avec une coupure de 2 min, pour départager les deux limites.
@@ -1045,6 +1235,8 @@ Visa encadrant :            Date :
 ---
 
 ## [p. 14] 2026-12-01 - E01 : serveur arrêté 6 min (r1) et bilan de la série E01
+
+> **En bref :** 6 min de panne : 6 379 lignes perdues. Bilan des trois essais : l'agent garde à peu près 1 024 lignes quelle que soit la durée de la panne, et tout le reste est perdu.
 
 Objectif :
 Dernière durée de la série E01. Avec 6 min, on dépasse aussi la limite de 5 000 : les deux limites donnent des pertes, mais très différentes.
@@ -1141,6 +1333,9 @@ Bilan de la série E01 (serveur arrêté, 20 lignes/s, un essai par durée) :
 - Pour H4 : à chaque fois, l'écart maximal est à peu près égal à la durée du blocage. Les lignes gardées sont horodatées à leur réception.
 - Limite : un seul essai par durée. Les écarts entre prévu et observé (17 à 58 lignes, soit 1 à 3 s de génération) sont petits par rapport aux pertes, mais il faudra les répétitions pour mesurer la dispersion.
 
+Ce que ça veut dire concrètement :
+À 20 lignes par seconde, l'agent n'a qu'environ 51 s de marge. Au-delà, chaque seconde de panne coûte 20 lignes. Sur un vrai poste, le débit dépend de l'activité : un poste très actif (un serveur web, par exemple) remplit la file en quelques secondes, un poste calme peut tenir plusieurs minutes. Les lignes gardées, elles, arrivent bien, mais rangées à l'heure de leur arrivée (jusqu'à 6 min de décalage ici).
+
 Prochaine étape :
 E02 (réseau coupé avec nft au lieu d'arrêter le serveur), puis E03 (client_buffer à 20 000), qui dira directement si le client_buffer joue un rôle. Les répétitions viendront ensuite.
 
@@ -1149,6 +1344,8 @@ Visa encadrant :            Date :
 ---
 
 ## [p. 15] 2026-12-01 - E02 : prédictions avant les essais (réseau coupé)
+
+> **En bref :** avant les essais avec coupure réseau, j'écris ce que j'attends. Écrire les prédictions avant empêche de les arranger après avoir vu les résultats.
 
 Objectif :
 Écrire ce que j'attends de E02 avant de le lancer. Dans E02, le serveur reste allumé : on jette en silence les paquets du poste vers le port 1514 avec nft. L'agent n'est pas prévenu, contrairement à E01 où le manager fermait la connexion.
@@ -1168,6 +1365,9 @@ notify_time 20, time-reconnect 60, client_buffer queue_size 5000.
 Ce qui change par rapport à E01 :
 Dans E01, l'agent a vu la panne dans la seconde ("Lost connection"). Ici, il ne peut s'en rendre compte qu'en ne recevant plus de réponse du serveur. Avec notify_time à 20 s et time-reconnect à 60 s, je m'attends à ce qu'il mette entre 20 et 60 s à réagir. Pendant ce temps, il continue d'envoyer dans une connexion qui ne passe plus.
 
+Pour comprendre :
+Quand on arrête le manager (E01), le système du serveur ferme la connexion et l'agent est prévenu immédiatement. Quand on jette les paquets en silence (E02), aucun message n'arrive : l'agent continue d'envoyer comme si de rien n'était, et ne s'aperçoit du problème qu'en ne recevant plus de réponses. notify_time (20 s) est l'intervalle auquel l'agent envoie un signe de vie au serveur. time-reconnect (60 s) est le temps sans réponse au bout duquel il considère la connexion comme morte et en ouvre une nouvelle. TCP, le protocole qui transporte les données, renvoie normalement les paquets qui n'ont pas été confirmés : d'où l'idée qu'une coupure courte pourrait ne rien faire perdre.
+
 Prédictions :
 1. Si H1 était vraie (limite de 5 000) : 0 perte pour 1 et 2 min.
 2. Avec ce qu'on a observé en E01 (limite d'environ 1 024 une fois l'agent bloqué) :
@@ -1186,6 +1386,8 @@ Visa encadrant :            Date :
 ---
 
 ## [p. 16] 2026-12-02 - E02 : réseau coupé 1 min (r1)
+
+> **En bref :** réseau coupé 1 min : 731 lignes perdues, mais pas au même moment qu'en E01. Ce sont les lignes envoyées au tout début de la coupure, comme si elles étaient parties dans le vide.
 
 Objectif :
 Premier essai de coupure réseau silencieuse (prédictions en p. 15).
@@ -1271,6 +1473,9 @@ Observations :
 - Aucun doublon.
 - Panne démarrée 112 s après le générateur.
 
+Pour comprendre :
+Quand un programme envoie des données sur le réseau, le système ne les envoie pas directement. Il les met dans un tampon d'envoi (le « Send-Q ») et les garde jusqu'à ce que le serveur confirme les avoir reçues. Pour l'agent, une fois les données déposées dans ce tampon, elles sont « envoyées ». Si le serveur ne répond plus, le tampon se remplit. Et si la connexion est abandonnée, son contenu est jeté avec elle. Comparaison : c'est comme déposer des lettres dans une boîte aux lettres que plus personne ne relève ; si on enlève la boîte, les lettres partent avec.
+
 Interprétation :
 - Mes prédictions de p. 15 sont fausses toutes les deux : TCP n'a pas tout renvoyé (731 perdues) et l'agent n'a pas réagi entre 20 et 60 s (il n'a réagi qu'au retour du réseau).
 - H1 (0 perte prévue) est encore réfutée, mais pour une autre raison qu'en E01 : ici les pertes ne viennent pas d'une file pleine.
@@ -1293,6 +1498,8 @@ Visa encadrant :            Date :
 
 ## [p. 17] 2026-12-02 - E02 : réseau coupé 2 min (r1), mesure du tampon TCP
 
+> **En bref :** réseau coupé 2 min, avec un relevé du tampon TCP toutes les 5 s. On voit le tampon se remplir puis se bloquer, et les lignes perdues au début correspondent à ce qu'il contenait. Ensuite, une fois que l'agent a abandonné la connexion, on retrouve le mécanisme de E01.
+
 Objectif :
 Tester l'explication de p. 16 (tampon d'envoi TCP perdu à la reconnexion) avec une coupure de 2 min, et mesurer ce tampon.
 
@@ -1305,6 +1512,9 @@ Comme p. 16, avec R=E02-reseau-2min-r1, 120 s de coupure (sleep 120 dans la comm
 R=E02-reseau-2min-r1; D=/mnt/hgfs/Labo-Wazuh/results/$R
 for i in $(seq 1 110); do echo "--- $(date +%H:%M:%S)"; ss -tn dst 10.10.10.10:1514; sleep 5; done | tee $D/ss.txt
 ```
+Pour comprendre :
+ss est la commande qui affiche les connexions réseau d'une machine. La colonne Send-Q donne le nombre d'octets en attente dans le tampon d'envoi (dans nos mesures, environ 190 octets par ligne de log envoyée). L'état ESTAB veut dire que la connexion est établie, SYN-SENT que l'agent essaie d'en ouvrir une nouvelle sans obtenir de réponse, FIN-WAIT-1 qu'une connexion est en train d'être fermée.
+
 Écart au protocole v1 : cette mesure n'était pas prévue, je l'ajoute pour tester l'explication de p. 16. Elle ne change rien à l'agent.
 Ma première commande de résumé de ss.txt lisait la mauvaise colonne (Recv-Q au lieu de Send-Q). Les données brutes sont bonnes ; le tableau ci-dessous est relu avec :
 ```
@@ -1507,6 +1717,8 @@ Visa encadrant :            Date :
 ---
 
 ## [p. 18] 2026-12-02 - E02 : réseau coupé 6 min (r1) et bilan de la série E02
+
+> **En bref :** réseau coupé 6 min : 5 711 lignes perdues en deux blocs. Bilan de E02 et comparaison avec E01 : une coupure réseau silencieuse fait perdre, en plus, ce qui était dans le tampon TCP au début.
 
 Objectif :
 Dernière durée de la série E02.
@@ -1772,6 +1984,8 @@ Visa encadrant :            Date :
 
 ## [p. 19] 2026-12-02 - E03 : serveur arrêté 6 min avec client_buffer à 20 000 (r1)
 
+> **En bref :** on agrandit le client_buffer (la file de 5 000 dont parle la documentation) à 20 000, et on refait la panne de 6 min. On perd exactement autant : ce n'est donc pas cette file qui limite, mais celle de 1 024 lignes du logcollector.
+
 Objectif :
 Savoir d'où vient la limite d'environ 1 024 lignes observée en E01 et E02 : du client_buffer de l'agent (5 000 places, H1) ou de la file du logcollector (1 024, citée dans le journal). On refait E01-stop-6min (p. 14) en changeant une seule chose : le client_buffer passe de 5 000 à 20 000.
 
@@ -1891,6 +2105,9 @@ Interprétation :
 Recherche faite après l'essai :
 Cette file de 1 024 se règle avec l'option interne `logcollector.queue_size`, à mettre dans /var/ossec/etc/local_internal_options.conf de l'agent (ce fichier n'est pas écrasé lors des mises à jour). D'après une réponse sur la liste Wazuh, les valeurs vont de 128 à 220 000 (https://groups.google.com/g/wazuh/c/gDpb8ias6FM, mai 2026). Une réponse plus ancienne de 2021 (https://groups.google.com/g/wazuh/c/Ws24UJcRvG4) montre le même message "queue is full (1024)" malgré un client_buffer à 100 000, ce qui va dans le même sens que notre résultat. Ce n'est pas la documentation officielle et je ne l'ai pas encore vérifié sur notre version.
 
+Pour comprendre :
+Les « options internes » sont des réglages avancés de l'agent qui ne sont pas dans ossec.conf. La documentation officielle en parle peu. local_internal_options.conf est le fichier prévu pour les modifier sans qu'une mise à jour de Wazuh les écrase. sed est une commande qui remplace un texte par un autre dans un fichier ; ici, elle change 5000 en 20000 sur la ligne queue_size.
+
 Prochaine étape (ajout au protocole v1) :
 E03b : même essai que E03 (client_buffer à 20 000, serveur arrêté 6 min), avec en plus `logcollector.queue_size=10000` sur l'agent. Prédictions écrites avant l'essai :
 - si l'option est prise en compte et que c'est la seule limite : 0 perte, puisque environ 7 600 lignes pendant le blocage < 10 000 ; écart maximal autour de 380 s
@@ -1908,6 +2125,13 @@ Visa encadrant :            Date :
 À copier dans Labo-Wazuh/outils/gen.py sur le PC (visible dans les VM sous /mnt/hgfs/Labo-Wazuh/outils/gen.py). Il écrit à débit fixe des lignes au format syslog, chacune avec l'identifiant de l'essai (RUN), un numéro qui se suit (SEQ) et l'heure d'écriture en epoch (WRITTEN). C'est ce numéro qui permet de savoir exactement quelles lignes manquent.
 
 Utilisation : `python3 gen.py FICHIER DEBIT RUN_ID`, arrêt par timeout -s INT (ou Ctrl+C). Il affiche à la fin le dernier numéro écrit.
+
+Comment il fonctionne, en clair :
+- il ouvre le fichier en mode ajout (il écrit à la suite, sans effacer)
+- à chaque tour, il augmente le numéro SEQ, note l'heure exacte et écrit une ligne au format syslog
+- il calcule combien de temps attendre pour tenir le débit demandé (20 lignes par seconde = une ligne toutes les 50 ms), même si l'écriture a pris un peu de temps
+- quand il reçoit l'ordre d'arrêt (timeout ou Ctrl+C), il vide son tampon d'écriture et affiche le dernier numéro écrit
+- s'il reçoit le signal SIGHUP, il ferme et rouvre le fichier : ça servira pour les essais de rotation en mode create (E05), où il faudra écrire dans le nouveau fichier
 
 Version utilisée depuis E00-temoin-r1 (p. 11). Avant, les deux lignes `signal.signal(signal.SIGINT, signal.SIG_IGN)` et `f.flush()` n'existaient pas : un 2e Ctrl+C coupait le message de fin. Les lignes écrites sont les mêmes dans les deux versions.
 
@@ -1955,6 +2179,12 @@ except KeyboardInterrupt:
 À copier dans Labo-Wazuh/outils/compare.py. Il lit les lignes de l'essai dans app.log (ce qui a été écrit) et dans archives.json (ce que Wazuh a reçu, champ full_log), puis affiche : lignes écrites, reçues, perdues avec les plages de numéros, doublons, et l'écart entre le champ timestamp de Wazuh et l'heure d'écriture (min, médiane, max, nombre au-dessus de 5 s).
 
 Utilisation : `python3 compare.py RUN_ID archives.json app.log [app.log.1]`
+
+Comment il fonctionne, en clair :
+1. il relit app.log et note, pour chaque numéro SEQ de l'essai, l'heure d'écriture (c'est la liste de référence : ce qui a vraiment été écrit)
+2. il relit archives.json, ne garde que les événements de cet essai, retrouve leur numéro dans le texte d'origine (full_log) et compte combien de fois chaque numéro est arrivé
+3. il en déduit les numéros manquants (perdus), les numéros arrivés plusieurs fois (doublons), et pour chaque ligne reçue l'écart entre le timestamp de Wazuh et l'heure d'écriture
+4. il regroupe les numéros manquants qui se suivent en plages (« SEQ 3227 à 3819 ») pour que ce soit lisible
 
 ```python
 #!/usr/bin/env python3
