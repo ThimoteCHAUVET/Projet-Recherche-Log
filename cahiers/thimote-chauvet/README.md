@@ -23,6 +23,7 @@ Ouvert le : 2026-12-01
 | 14 | 2026-12-01 | E01 : serveur arrêté 6 min (r1) et bilan de la série E01 |
 | 15 | 2026-12-01 | E02 : prédictions avant les essais (réseau coupé) |
 | 16 | 2026-12-02 | E02 : réseau coupé 1 min (r1) |
+| 17 | 2026-12-02 | E02 : réseau coupé 2 min (r1), mesure du tampon TCP |
 
 ---
 
@@ -887,6 +888,87 @@ Prédictions si mon explication est juste (environ 2 400 lignes écrites pendant
 - le reste (environ 1 670 lignes) gardé par l'agent et arrivé en retard, jusqu'à environ 2 min
 - Send-Q qui monte au début de la coupure puis reste bloqué à une valeur fixe
 Si les pertes sont proportionnelles à la durée (environ 1 460 pour 2 min), mon explication est fausse.
+
+Visa encadrant :            Date :
+
+---
+
+## [p. 17] 2026-12-02 - E02 : réseau coupé 2 min (r1), mesure du tampon TCP
+
+Objectif :
+Tester l'explication de p. 16 (tampon d'envoi TCP perdu à la reconnexion) avec une coupure de 2 min, et mesurer ce tampon.
+
+Prédictions (écrites p. 16, avant l'essai) :
+pertes à peu près égales à celles de 1 min (environ 730) ; Send-Q qui monte au début de la coupure puis reste bloqué. Si les pertes doublent (environ 1 460), l'explication est fausse.
+
+Protocole :
+Comme p. 16, avec 120 s de coupure, un générateur de 540 s, et une mesure ajoutée dans une 4e fenêtre SSH sur poste-01 :
+```
+for i in $(seq 1 110); do echo "--- $(date +%H:%M:%S)"; ss -tn dst 10.10.10.10:1514; sleep 5; done | tee $D/ss.txt
+```
+Écart au protocole v1 : cette mesure n'était pas prévue, je l'ajoute pour tester l'explication de p. 16. Elle ne change rien à l'agent.
+Ma première commande de résumé de ss.txt lisait la mauvaise colonne (Recv-Q au lieu de Send-Q). Les données brutes sont bonnes ; le tableau ci-dessous est relu avec :
+```
+awk '/^---/{t=$2} /1514/{print t, $1, "Send-Q=" $3}' ss.txt
+```
+
+Résultats bruts :
+dossier [results/E02-reseau-2min-r1/](results/E02-reseau-2min-r1/) : [resultat.txt](results/E02-reseau-2min-r1/resultat.txt), [ss.txt](results/E02-reseau-2min-r1/ss.txt), [app.log](results/E02-reseau-2min-r1/app.log), [archives.json](results/E02-reseau-2min-r1/archives.json), [agent-ossec.log](results/E02-reseau-2min-r1/agent-ossec.log), [chrony.txt](results/E02-reseau-2min-r1/chrony.txt), [debut.txt](results/E02-reseau-2min-r1/debut.txt), [panne-debut.txt](results/E02-reseau-2min-r1/panne-debut.txt), [panne-fin.txt](results/E02-reseau-2min-r1/panne-fin.txt), [SHA256SUMS](results/E02-reseau-2min-r1/SHA256SUMS)
+
+Sortie de compare.py :
+```
+RUN=E02-reseau-2min-r1
+écrites            : 10800
+reçues (distinctes): 9731
+perdues            : 1069
+   SEQ 2274 à 3003 (730 lignes), écrites entre 1796200525.8 et 1796200562.3 (epoch)
+   SEQ 4536 à 4874 (339 lignes), écrites entre 1796200638.9 et 1796200655.8 (epoch)
+doublons           : 0
+écart timestamp Wazuh - heure d'écriture : min 0.0 s, médiane 1.2 s, max 96.7 s
+lignes avec un écart > 5 s : 1564
+```
+
+Chronologie (heure de Paris) :
+
+| Heure | Source | Événement |
+|---|---|---|
+| 09:33:32.143 | debut.txt | début du générateur |
+| 09:35:24 | ss.txt | connexion établie, Send-Q = 0 |
+| 09:35:25.8 | compare.py | première ligne perdue du bloc 1 (SEQ 2274) |
+| 09:35:26.178 | panne-debut.txt | début de la coupure (règle nft) |
+| 09:35:29 à 09:36:04 | ss.txt | Send-Q monte : 8 076, 30 380, 45 562, 68 122, 83 066, 105 594, 120 968, 137 560 octets |
+| 09:36:02.3 | compare.py | dernière ligne perdue du bloc 1 (SEQ 3003) |
+| 09:36:04 à 09:36:24 | ss.txt | Send-Q bloqué à 137 560 octets |
+| 09:36:27 | journal agent | "Partial write to server: message framing may be corrupted, reconnecting." |
+| 09:36:28 | journal agent | "Lost connection with manager. Setting lock." puis "Trying to connect" |
+| 09:36:29 à 09:37:34 | ss.txt | nouvelle connexion en SYN-SENT (pas de réponse du serveur) |
+| 09:37:18.9 | compare.py | première ligne perdue du bloc 2 (SEQ 4536) |
+| 09:37:19 | journal agent | "Target 'agent' message queue is full (1024)" |
+| 09:37:26.201 | panne-fin.txt | fin de la coupure (table nft supprimée) |
+| 09:37:35.8 | compare.py | dernière ligne perdue du bloc 2 (SEQ 4874) |
+| 09:37:36 | journal agent | "Connected to the server", "Releasing lock" |
+| 09:37:39 | ss.txt | connexion établie, Send-Q = 1 006 puis 0 |
+
+Observations :
+- Bloc 1 : 730 lignes perdues, écrites de 0,4 s avant la coupure à 36,1 s après. C'est presque exactement le bloc perdu à 1 min (731 lignes, p. 16).
+- Pendant ces 36 s, le Send-Q monte de 0 à 137 560 octets, puis reste bloqué. Le moment où il se bloque (09:36:04) correspond à la fin du bloc 1 (dernière ligne perdue écrite à 09:36:02, environ 1 s d'acheminement).
+- 137 560 octets pour 730 lignes, soit environ 188 octets par ligne envoyée.
+- L'agent réagit à 09:36:27, environ 61 s après le début de la coupure, alors que le réseau est encore coupé.
+- Ensuite il est bloqué comme en E01 : file du logcollector pleine 51 s après le blocage, puis bloc 2 de 339 lignes perdues jusqu'à la reconnexion (10 s après la fin de la coupure).
+- Les lignes écrites entre 36 s et 61 s de coupure (environ 500) ne sont pas perdues : elles arrivent en retard, comme celles gardées pendant le blocage (1 564 lignes avec un écart > 5 s, max 96,7 s).
+- Aucun doublon.
+
+Interprétation :
+- L'explication de p. 16 est confirmée pour le début de la coupure : l'agent écrit dans la connexion TCP, le système garde ces données dans le tampon d'envoi (Send-Q) jusqu'à environ 137 Ko, et ce contenu est perdu quand l'agent abandonne la connexion. La perte du début ne dépend pas de la durée (730 et 731 lignes).
+- Correction de p. 16 : j'avais écrit que l'agent ne réagissait qu'au retour du réseau. En fait il réagit au bout d'environ 60 s, ce qui correspond à time-reconnect = 60 dans sa configuration. Dans l'essai de 1 min, ces 60 s tombaient au moment du retour du réseau.
+- Entre le blocage du Send-Q et la réaction de l'agent, les lignes ne sont pas perdues : l'agent n'arrive plus à écrire dans la connexion et les garde de son côté.
+- Après la réaction, c'est le même mécanisme que E01 : blocage, file de 1 024 lignes, puis pertes jusqu'à la reconnexion. Calcul : la file est pleine à 09:37:18.9, les pertes durent jusqu'à 09:37:35.8, soit 16,9 s × 20 = 338 lignes (339 observées).
+- Ma prédiction (environ 730) était juste pour le bloc 1, mais je n'avais pas prévu le bloc 2.
+- Pour une coupure réseau silencieuse, les pertes viennent donc de deux endroits : le tampon TCP au début (taille fixe), puis la file de 1 024 lignes si l'agent reste bloqué assez longtemps.
+- H1 (0 perte prévue pour 2 min) est encore réfutée.
+
+Prochaine étape :
+E02 avec 6 min. Prédiction avec ce mécanisme : bloc 1 d'environ 730 lignes ; réaction de l'agent vers 61 s ; blocage jusqu'à environ 10 s après la fin de la coupure (environ 309 s, soit 6 180 lignes), donc environ 5 160 perdues au-delà de 1 024 ; total environ 5 900. Si le client_buffer de 5 000 était la limite (H1), on aurait environ 2 200 pertes.
 
 Visa encadrant :            Date :
 
