@@ -1,4 +1,4 @@
-# Mode opératoire : mener E10 sur le banc Docker (pour une session Claude Code autonome)
+# Mode opératoire : mener le plan réduit (E10, E11 r01, E13 r01) sur le banc Docker (pour une session Claude Code autonome)
 
 Ce fichier dit à un agent (Claude Code lancé sous WSL sur le PC de Yassine) comment mener l'expérience de bout en bout,
 sans intervention humaine. Il complète, sans les remplacer :
@@ -25,8 +25,9 @@ Lire ces trois documents avant de commencer.
 5. **Protocole.** Ne changer ni les versions (Wazuh 4.14.11-1), ni les paramètres de `banc.conf`, ni les scénarios, ni
    `gen.py`, `analyse.py`, `synthese.py`. Si un script de mesure a un bug qui empêche l'essai, le corriger au plus petit,
    le commiter seul avec un message qui explique le bug, et le noter dans le cahier comme écart.
-6. **Périmètre.** Faire E10 seulement (S0, S1b, S2b, une répétition). Ne lancer E11 que si la consigne de lancement le
-   demande explicitement **et** que E10 remplit les conditions de la partie 4.
+6. **Périmètre : plan réduit du 2026-12-03 (rendu le 2026-12-04).** Tout doit tenir en 4 h 30 depuis le début de la
+   session, rédaction comprise. Suivre la partie 3 bis (ordre, points de contrôle horaires, ce qu'on abandonne). Ne pas
+   lancer E12, ni de deuxième série de E11 ou E13.
 7. **Essai invalide** (p. 05, « Quand un essai ne compte pas », adaptée au banc Docker) : manager inactif au départ, agent
    non connecté, essai à cheval sur minuit UTC, intervention sur le PC pendant l'essai. Un essai invalide est gardé, noté
    dans le cahier, et refait avec la répétition suivante (`lancer-serie.sh E10 2 <scénario>`).
@@ -71,6 +72,30 @@ Pannes connues et quoi faire :
 | `nft` : « Operation not permitted » ou « No such file or directory » | capacité `NET_ADMIN` ou module `nf_tables` absent du noyau WSL2 | vérifier `cap_add`, tester `docker exec banc-poste nft list ruleset` ; si le noyau n'a pas nf_tables, S2b est impossible sur ce banc : le noter et garder S0 et S1b |
 | « agent non connecté après 60 s » | enrôlement refusé (port 1515) ou nom en double | vérifier que les conteneurs ont bien été recréés (`docker compose down -v`) |
 
+## 3 bis. Plan réduit et horaires (prioritaire sur le plan d'expériences de la p. 05)
+
+Noter l'heure de début de session (H0). Les séries se lancent l'une après l'autre avec `lancer-serie.sh`, chacune avec
+des conteneurs recréés, dans cet ordre et seulement si le point de contrôle est tenu :
+
+| Ordre | Commande | Durée estimée | Hypothèses | Condition pour la lancer |
+|---|---|---|---|---|
+| 1 | `lancer-serie.sh E10 1 S0 S1b S2b` | 45 min (images comprises) | vérification de la chaîne, H3, HL, HN | toujours |
+| 2 | `lancer-serie.sh E11 1 S1q S4 S0 S2a S2b S2q S1a S1b` | 1 h 30 | HQ, HD, H2, H3 | E10 terminé avant H0 + 2 h, S0 à 100 % hors octet nul et prédécodeur identique (sinon la chaîne est fausse : déboguer, ne pas mesurer) |
+| 3a | `lancer-serie.sh E13 1 S3c S6 S2k S3t S3t0` | 55 min | H5, H6, HD, HC | E11 terminé avant H0 + 3 h |
+| 3b | `lancer-serie.sh E13 1 S6 S3t0` | 25 min | H6, HC | E11 terminé entre H0 + 3 h et H0 + 3 h 30 |
+| | rien de plus | | | E11 terminé après H0 + 3 h 30 |
+
+À H0 + 3 h 45 au plus tard, quoi qu'il arrive, arrêter les mesures en cours (`docker compose down` après avoir copié ce
+qui existe) et passer à la rédaction (parties 4 à 6). Une série interrompue est notée comme telle.
+
+Si la condition « S1b avec pertes et message de file pleine » de la partie 4 n'est pas remplie, ce n'est pas un défaut de
+la chaîne : on continue quand même (c'est un résultat, à écrire).
+
+Abandonné faute de temps, à écrire dans le cahier : E12 (coupures de 30 min : S1c, S1cq, S2c, donc HR et le rattrapage
+d'une grosse file), les répétitions 2 à 5 de E11 et E13, donc aucune médiane ni dispersion : chaque scénario a un seul
+essai (deux pour S0, S1b et S2b, avec E10). Les validations par Thimoté, Nathan et l'encadrant n'ont pas eu lieu avant
+E11. La synthèse se fait quand même avec `python3 outils/mesure-vm/synthese.py <dossier> <EXP>` (min = max = médiane).
+
 ## 4. Vérifier E10
 
 Pour chaque essai, lire `analyse/resume.txt` et relever dans un tableau : complétude, perdues (par phase), doublons,
@@ -98,15 +123,20 @@ avant la détection). Pour S2b, rappeler que la détection dépend du noyau (lim
 2. Écrire `results/<date>-protocole-v2-docker/README.md` sur le modèle de `results/2026-12-01-etude-preliminaire/README.md`
    (branche `etude-preliminaire-2026-12-01`) : qui a produit les résultats et comment (agent Claude Code à la demande de
    Yassine, banc Docker), contenu des dossiers, correspondance des noms, écarts, et calculer un `SHA256SUMS` global.
-3. Remplir la p. 07 du cahier : « Environnement » (versions réelles relevées : Docker, noyau, Windows, WSL, commit du
+3. Pour E11 et E13, faire le même tableau qu'en partie 4, scénario par scénario, avec la prévision de la p. 05 et le
+   verdict (tenue, réfutée, sans objet).
+4. Remplir la p. 07 du cahier : « Environnement » (versions réelles relevées : Docker, noyau, Windows, WSL, commit du
    dépôt, empreintes des images), « Résultats bruts » (chemins), « Observations » (le tableau de la partie 4, chiffres
    seulement), « Interprétation » (hypothèse par hypothèse : HQ, HD, H3, HL, HN, prévision tenue ou réfutée, avec les
    limites du banc qui comptent pour chacune), « Prochaine étape » (E11 si les conditions sont remplies, après validation
    par Thimoté, Nathan et l'encadrant ; sinon ce qu'il faut corriger).
-4. Mettre à jour le sommaire du cahier si une page est ajoutée.
-5. Commiter (résultats d'un côté, cahier de l'autre) et pousser sur `cahier-yassine-p01-p03`.
+   Ajouter à la fin de la p. 07 un tableau « Bilan pour le rendu » : une ligne par hypothèse (HQ, HD, H2, H3, H5, HC, H6,
+   HL, HN, HR), avec le scénario, le nombre d'essais, le verdict et la limite principale. HR et tout ce qui n'a pas été
+   mesuré : « non testé (temps) ».
+5. Mettre à jour le sommaire du cahier si une page est ajoutée.
+6. Commiter (résultats d'un côté, cahier de l'autre) et pousser sur `cahier-yassine-p01-p03`.
 
 ## 6. Compte rendu final
 
-Terminer la session par un message court : E10 fait ou non, les conditions de passage remplies ou non (une ligne par
+Terminer la session par un message court : séries faites ou non (et lesquelles abandonnées), E10 fait ou non, les conditions de passage remplies ou non (une ligne par
 condition, avec le chiffre), les prévisions tenues ou réfutées, les écarts et incidents, le commit poussé.

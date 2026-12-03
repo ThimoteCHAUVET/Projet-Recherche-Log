@@ -577,6 +577,13 @@ Ce que ce banc change par rapport au protocole v2 (limites à citer dans le rapp
 
 Hypothèses peu touchées par ce changement : HQ, H2, H3, HC, HL, HN, H6 et HR dépendent du logcollector, du client_buffer et du manager, pas de la machine. HD est la plus exposée (point 1).
 
+Plan réduit (décidé le 2026-12-03, rendu le 2026-12-04) :
+Faute de temps, le plan d'expériences de la p. 05 (83 essais, environ 24 h de machine) est réduit à ce qui tient en 4 h 30 rédaction comprise, dans cet ordre : E10 (S0, S1b, S2b), puis E11 série r01 (S1q, S4, S0, S2a, S2b, S2q, S1a, S1b), puis E13 série r01 (S3c, S6, S2k, S3t, S3t0, ou seulement S6 et S3t0 s'il reste moins d'une heure). Points de contrôle horaires et règles d'arrêt : `outils/mesure-docker/MODE-OPERATOIRE-AGENT.md`, partie « Plan réduit et horaires ».
+Conséquences à écrire dans le rapport :
+- un seul essai par scénario (deux pour S0, S1b et S2b) : pas de médiane ni de dispersion, les résultats sont des observations, pas des mesures répétées ;
+- E12 n'est pas fait : les coupures de 30 min, HR (rattrapage d'une grosse file) et S1cq ne sont pas testés ;
+- E11 est lancé sans attendre la relecture de Thimoté et Nathan ni le visa de l'encadrant, si la chaîne de mesure est bonne à l'issue de E10.
+
 Conditions de passage à E11, adaptées : S0 à 100 % (hors octet nul), `predecoder.timestamp` identique pour toutes les lignes reçues, écart d'heure médian sous 1 s, pour S1b des pertes et un message `queue is full (1024)` dans le journal de l'agent. Le critère chrony est retiré (point 3).
 
 Résultats bruts (fichiers dans results/) :
