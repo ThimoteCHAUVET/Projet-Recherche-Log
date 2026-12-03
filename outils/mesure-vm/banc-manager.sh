@@ -9,10 +9,18 @@
 set -u
 ARCH=/var/ossec/logs/archives/archives.json
 cmd=${1:-}
+# Sans systemd (banc Docker, voir outils/mesure-docker/) : wazuh-control, que l'unité systemd appelle aussi.
+svc() {
+  if [[ -d /run/systemd/system ]]; then systemctl "$1" wazuh-manager; return; fi
+  case $1 in
+    stop|start) /var/ossec/bin/wazuh-control "$1" >/dev/null ;;
+    is-active)  if pgrep -x wazuh-remoted >/dev/null && pgrep -x wazuh-analysisd >/dev/null; then echo active; else echo inactive; fi ;;
+  esac
+}
 case "$cmd" in
-  stop)      date +%s.%N; systemctl stop wazuh-manager; date +%s.%N ;;
-  start)     date +%s.%N; systemctl start wazuh-manager; date +%s.%N ;;
-  is-active) systemctl is-active wazuh-manager ;;
+  stop)      date +%s.%N; svc stop; date +%s.%N ;;
+  start)     date +%s.%N; svc start; date +%s.%N ;;
+  is-active) svc is-active ;;
   sigstop)   date +%s.%N; pkill -STOP -x wazuh-analysisd; date +%s.%N ;;
   sigcont)   date +%s.%N; pkill -CONT -x wazuh-analysisd; date +%s.%N ;;
   count)     # nombre de lignes reçues pour un RUN
@@ -30,6 +38,7 @@ case "$cmd" in
              cat /etc/os-release /etc/amazon-linux-release 2>/dev/null
              echo "noyau: $(uname -r) $(uname -v) $(uname -m)"
              rpm -q wazuh-manager wazuh-indexer wazuh-dashboard filebeat chrony 2>/dev/null
+             dpkg-query -W wazuh-manager 2>/dev/null
              /var/ossec/bin/wazuh-control info 2>/dev/null
              echo "logall_json: $(grep -o '<logall_json>[a-z]*</logall_json>' /var/ossec/etc/ossec.conf)"
              grep -A1 '^ *archives:' /etc/filebeat/filebeat.yml 2>/dev/null

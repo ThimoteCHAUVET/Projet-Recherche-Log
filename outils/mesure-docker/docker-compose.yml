@@ -1,0 +1,25 @@
+# Banc du protocole v2 sous Docker (voir README.md). Réseau « banc » interne : pas d'accès extérieur pendant les mesures,
+# l'équivalent de la carte NAT débranchée dans les VM.
+name: banc-wazuh
+services:
+  manager:
+    build: {context: .., dockerfile: mesure-docker/manager/Dockerfile}
+    image: banc/manager:4.14.11-1
+    container_name: banc-manager
+    hostname: wazuh-manager
+    networks: {banc: {ipv4_address: 10.10.10.10}}
+    volumes: [cles:/cles:ro]
+  poste:
+    build: {context: .., dockerfile: mesure-docker/poste/Dockerfile}
+    image: banc/poste:4.14.11-1
+    container_name: banc-poste
+    hostname: poste-01
+    cap_add: [NET_ADMIN]          # règles nft des scénarios S2
+    networks: {banc: {ipv4_address: 10.10.10.20}}
+    volumes: [cles:/cles]
+networks:
+  banc:
+    internal: true
+    ipam: {config: [{subnet: 10.10.10.0/24}]}
+volumes:
+  cles: {}

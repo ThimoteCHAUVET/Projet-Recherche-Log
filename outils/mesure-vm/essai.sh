@@ -27,6 +27,8 @@ now() { date +%s.%N; }
 mark() { echo "$1=$(now)" >> "$T"; }
 mgr() { ssh -i "$SSH_KEY" -o BatchMode=yes -o ConnectTimeout=5 "$MANAGER_SSH" sudo -n /usr/local/sbin/banc-manager.sh "$@"; }
 log() { echo "[$(date -u +%T)] $*" | tee -a "$OUT/deroule.log"; }
+# Sans systemd (banc Docker, voir outils/mesure-docker/) : wazuh-control, que l'unité systemd appelle aussi.
+agent() { if [[ -d /run/systemd/system ]]; then systemctl "$1" wazuh-agent; else /var/ossec/bin/wazuh-control "$1" >/dev/null; fi; }
 
 # Remise en état garantie, même si l'essai s'interrompt
 cleanup() {
@@ -57,7 +59,7 @@ MGR_L0=$(mgr managerlog-lines | tr -d ' ')
 
 # 2. Remise à zéro de l'agent avec la configuration du scénario
 log "remise à zéro de l'agent (queue=$QUEUE notify=$NOTIFY reconnect=$RECONNECT only-future-events=$OFE)"
-systemctl stop wazuh-agent
+agent stop
 sed -e "s/@MANAGER_IP@/$MANAGER_IP/" -e "s/@NOTIFY@/$NOTIFY/" -e "s/@RECONNECT@/$RECONNECT/" -e "s/@OFE@/$OFE/" \
   "$BANC/config/ossec-agent.conf.template" > /var/ossec/etc/ossec.conf
 sed -e "s/@QUEUE@/$QUEUE/" "$BANC/config/local_internal_options.conf.template" > /var/ossec/etc/local_internal_options.conf
@@ -72,7 +74,7 @@ AG_L0=$(wc -l < /var/ossec/logs/ossec.log)
 python3 "$BANC/suivi_journal.py" /var/ossec/logs/ossec.log "$OUT/ossec-agent-horodate.log" &
 SUIVI_PID=$!
 mark T_AGENT_START
-systemctl start wazuh-agent
+agent start
 for _ in $(seq 60); do
   tail -n +"$((AG_L0 + 1))" /var/ossec/logs/ossec.log | grep -q '(4102)' && break
   sleep 1
@@ -116,7 +118,7 @@ action_mi_panne() {
     none) ;;
     rot-create) mv "$GEN_LOG" "$GEN_LOG.1"; kill -HUP "$GEN_PID" ;;
     rot-copytruncate) cp "$GEN_LOG" "$GEN_LOG.1"; : > "$GEN_LOG" ;;
-    restart-agent) systemctl restart wazuh-agent ;;
+    restart-agent) agent restart ;;
   esac
 }
 

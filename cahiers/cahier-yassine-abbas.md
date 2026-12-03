@@ -15,6 +15,7 @@ Ouvert le : 2026-12-01
 | 04 | 2026-12-01 | Écart entre la doc et le comportement réel : ma H1 réfutée par l'étude préliminaire de Thimoté |
 | 05 | 2026-12-01 | Protocole v2 : versions figées, hypothèses, prévisions chiffrées, plan d'expériences et outils de mesure |
 | 06 | 2026-12-02 | Montage du banc sous VMware et E10 (essai de rodage, avant visa) |
+| 07 | 2026-12-03 | Passage du banc des VM à Docker : protocole v2-docker et ses limites |
 
 ---
 
@@ -532,7 +533,54 @@ Environnement (versions, commandes) :
 5. Mots de passe du dashboard et de l'indexeur non changés ; celui de `wazuh-user` changé.
 
 Résultats bruts (fichiers dans results/) :
-À venir.
+Aucun : E10 n'a pas été lancé sous VMware.
+
+Observations :
+- L'import de l'OVA par `ovftool` fonctionne (avertissement : pas d'empreinte dans le manifeste pour le disque), mais la VM arrive en matériel virtuel version 99, que VMware Workstation 17.6.4 refuse de démarrer. Corrigé en version 19.
+- La VM poste en `vmxnet3` ne démarre pas sans ponts PCIe déclarés dans le `.vmx` (« No PCIe slot available for Ethernet0 »). Corrigé dans le script.
+- Le montage complet (deux VM, 10 Go de RAM, installation d'Ubuntu) est lourd pour un PC qui sert aussi à autre chose.
+
+Interprétation :
+Rien à interpréter sur Wazuh. Côté méthode : l'OVA officielle est faite pour VirtualBox, la faire tourner sous VMware demande des corrections à la main du `.vmx`, ce qui éloigne encore le banc de « l'OVA telle que livrée ».
+
+Prochaine étape :
+Abandonné le 2026-12-03 au profit d'un banc Docker plus léger (p. 07). Les scripts restent dans `outils/mesure-vm/vmware/` pour mémoire.
+
+---
+
+## [p. 07] 2026-12-03 - Passage du banc des VM à Docker : protocole v2-docker et ses limites
+
+Objectif :
+Remplacer les deux VM par deux conteneurs pour lancer E10 plus vite et à moindre coût machine, sans changer les scripts de mesure ni les versions de Wazuh.
+
+Statut :
+Essai de rodage, comme la p. 06. Changement de banc à faire valider par Thimoté, Nathan et l'encadrant avant E11.
+
+Protocole (version utilisée) :
+Protocole v2 (p. 05), banc décrit dans `outils/mesure-docker/README.md` (« v2-docker »). Seules adaptations des scripts : `essai.sh` et `banc-manager.sh` utilisent `wazuh-control` quand il n'y a pas de systemd (même commande que celle de l'unité systemd de Wazuh).
+
+Environnement (versions, commandes) :
+- Manager : image construite sur `ubuntu:24.04` avec le paquet officiel `wazuh-manager 4.14.11-1`. Il n'existe pas d'image officielle `wazuh/wazuh-manager:4.14.11` sur Docker Hub (relevé le 2026-12-03 : 4.14.10 et 4.14.11-rc2 seulement), d'où ce choix pour garder la version figée.
+- Poste : `ubuntu:24.04` + `wazuh-agent 4.14.11-1`.
+- Réseau Docker interne `10.10.10.0/24`, manager en .10, poste en .20, sans accès extérieur.
+- Versions de Docker, du noyau des conteneurs et de Windows : relevées dans `resultats/journal-E10-r01.txt` à chaque série.
+- Lancement : `outils/mesure-docker/lancer-serie.bat` (par défaut `E10 1 S0 S1b S2b`).
+
+Ce que ce banc change par rapport au protocole v2 (limites à citer dans le rapport) :
+1. Noyau partagé, celui de Docker Desktop (WSL2), au lieu du 6.8.0-149 figé. HD (pertes avant détection d'une coupure `drop`, scénarios S2) dépend de la pile TCP du noyau : les résultats S2 ne vaudront que pour ce noyau.
+2. Réseau virtuel par pont et paires veth dans le même noyau, encore plus « idéal » que le réseau des VM (latence quasi nulle, aucun vrai lien).
+3. Une seule horloge pour le poste et le manager : l'écart d'heure (H3) est mesuré sans erreur d'horloge, mais le banc ne dit rien d'un vrai décalage entre un poste et un SIEM. Le critère E10 « chrony sous 5 ms » est sans objet.
+4. Manager sans indexeur, dashboard ni Filebeat : on mesure ce qui arrive dans `archives.json`, comme avant, mais rien sur la suite de la chaîne.
+5. Pas de systemd : arrêts et redémarrages par `wazuh-control` (S1, S6), sans les délais et relances de systemd.
+6. Manager sur Ubuntu 24.04 au lieu d'Amazon Linux 2023 (OVA) : même code Wazuh, pas le même système.
+7. Charge de l'hôte partagée avec Windows : ne rien faire d'autre pendant une série.
+
+Hypothèses peu touchées par ce changement : HQ, H2, H3, HC, HL, HN, H6 et HR dépendent du logcollector, du client_buffer et du manager, pas de la machine. HD est la plus exposée (point 1).
+
+Conditions de passage à E11, adaptées : S0 à 100 % (hors octet nul), `predecoder.timestamp` identique pour toutes les lignes reçues, écart d'heure médian sous 1 s, pour S1b des pertes et un message `queue is full (1024)` dans le journal de l'agent. Le critère chrony est retiré (point 3).
+
+Résultats bruts (fichiers dans results/) :
+À venir (`results/<date>-protocole-v2-docker/`).
 
 Observations :
 À venir.
@@ -541,5 +589,4 @@ Interprétation :
 À venir.
 
 Prochaine étape :
-Vérifier E10 contre les conditions de passage à E11 (p. 05, plan d'expériences).
-
+Lancer E10 sur le banc Docker, puis vérifier les conditions de passage ci-dessus.
