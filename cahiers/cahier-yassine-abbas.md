@@ -566,6 +566,21 @@ Environnement (versions, commandes) :
 - Versions de Docker, du noyau des conteneurs et de Windows : relevées dans `resultats/journal-E10-r01.txt` à chaque série.
 - Lancement : sous WSL, `outils/mesure-docker/lancer-serie.sh` (par défaut `E10 1 S0 S1b S2b`), par une session Claude Code autonome qui suit `outils/mesure-docker/MODE-OPERATOIRE-AGENT.md`.
 
+Relevé le 2026-12-03 pendant les mesures (session Claude Code autonome, début de session à 14:47:13 heure de Paris, soit 13:47:13 UTC) :
+- Hôte : Windows 11 Professionnel 10.0.26300 (build 26300.9974), WSL 3.0.5.0 (noyau WSL 6.18.58.1-1). Pas de distribution Linux sous WSL : seulement `docker-desktop`.
+- Docker Desktop 4.101.0, moteur 29.10.1 (linux/amd64), Docker Compose v5.8.1, magasin d'images containerd.
+- Noyau des conteneurs : `6.18.58.1-microsoft-standard-WSL2`.
+- Poste et manager : Ubuntu 24.04.5 LTS ; `wazuh-agent 4.14.11-1` et `wazuh-manager 4.14.11-1` (leur fichier d'information indique `WAZUH_VERSION="v4.14.11"` et `WAZUH_REVISION="rc2"`, noté tel quel) ; Python 3.12.3 et nftables 1.0.9 dans le poste.
+- Images construites une seule fois, à 13:50:25 UTC (`banc/poste`) et 13:51:38 UTC (`banc/manager`). Identifiants relevés dans les journaux : `banc/manager` `sha256:5d497e7c…` (E10) puis `sha256:06e332a8…` (E11, E13) ; `banc/poste` `sha256:971f28aa…` puis `sha256:b6811b0d…`. Les séries suivantes ont été construites entièrement en cache : même date de création, identifiant réécrit par le magasin containerd à chaque export.
+- Dépôt : commit `af1926b2c471ba55878f93139b086fcf7a509b0f` pour les trois séries.
+- Commandes : `bash outils/mesure-docker/lancer-serie.sh E10 1 S0 S1b S2b`, puis `... E11 1 S1q S4 S0 S2a S2b S2q S1a S1b`, puis `... E13 1 S3c S6 S2k S3t S3t0`, chacune avec `nohup`, depuis Git Bash, avec `MSYS_NO_PATHCONV=1` et `RESULTATS=C:/Users/yassi/banc-resultats`.
+- Horaires (UTC) : E10 de 13:53:20 à 14:27:17 ; E11 r01 de 14:28:44 à 16:00:25 ; E13 r01 de 16:01:53 à 16:59:36. Aucun essai à cheval sur minuit.
+
+Écarts de cette session au mode opératoire :
+1. Git Bash au lieu de WSL (pas de distribution Linux sous WSL sur ce PC). Conséquence : la ligne « dépôt » des journaux de série est vide (`git -C` reçoit un chemin non converti), d'où le commit relevé à la main ci-dessus.
+2. Le clone sous Windows avait mis des fins de ligne CRLF dans `outils/mesure-vm/` (réglage `core.autocrlf=true`), ce qui aurait cassé les scripts copiés dans l'image du poste. Clone extrait à nouveau en LF avant la construction des images : fichiers identiques à ceux du dépôt.
+3. Pendant les séries, l'agent a lu les résumés et copié les dossiers terminés (commandes légères), et matplotlib a été installé pendant la construction des images de E10, avant le premier essai. Personne n'a utilisé le PC autrement.
+
 Ce que ce banc change par rapport au protocole v2 (limites à citer dans le rapport) :
 1. Noyau partagé, celui de Docker Desktop (WSL2), au lieu du 6.8.0-149 figé. HD (pertes avant détection d'une coupure `drop`, scénarios S2) dépend de la pile TCP du noyau : les résultats S2 ne vaudront que pour ce noyau.
 2. Réseau virtuel par pont et paires veth dans le même noyau, encore plus « idéal » que le réseau des VM (latence quasi nulle, aucun vrai lien).
@@ -587,13 +602,117 @@ Conséquences à écrire dans le rapport :
 Conditions de passage à E11, adaptées : S0 à 100 % (hors octet nul), `predecoder.timestamp` identique pour toutes les lignes reçues, écart d'heure médian sous 1 s, pour S1b des pertes et un message `queue is full (1024)` dans le journal de l'agent. Le critère chrony est retiré (point 3).
 
 Résultats bruts (fichiers dans results/) :
-À venir (`results/<date>-protocole-v2-docker/`).
+`results/2026-12-03-protocole-v2-docker/` (son `README.md` décrit le contenu et les écarts) :
+- `E10-r01/` (E10-S0-r01, E10-S1b-r01, E10-S2b-r01), `E11-r01/` (8 essais), `E13-r01/` (5 essais), avec journaux, versions, synthèse (`synthese.md`) et archives complètes du manager ;
+- `SHA256SUMS` de chaque essai vérifié avec `sha256sum -c` après copie (16 essais sur 16 bons), et `SHA256SUMS` global ;
+- `kpi/` : indicateurs en CSV, graphiques et `rapport.html`, calculés par `outils/mesure-vm/kpi.py`.
 
 Observations :
-À venir.
+Chiffres lus dans `analyse/resume.txt` de chaque essai et dans `synthese.md` de chaque série. Un seul essai par scénario et par série.
+
+E10 (vérification de la chaîne) :
+
+| Mesure | E10-S0-r01 | E10-S1b-r01 | E10-S2b-r01 |
+|---|---|---|---|
+| Complétude (hors octet nul) | 8384 / 8384 (100 %) | 9427 / 10399 (90,653 %) | 9021 / 9582 (94,145 %) |
+| Perdues, par phase | 0 | 972, toutes après détection | 561 : 20 avant panne, 541 avant détection |
+| Doublons | 0 | 0 | 0 |
+| Lignes altérées | 42, toutes de 70 Ko | 48, toutes de 70 Ko | 45, toutes de 70 Ko |
+| Lignes à octet nul reçues | 0 / 17 | 0 / 21 | 0 / 19 |
+| Prédécodeur (identiques, différentes, absentes) | 8384, 0, 0 | 9427, 0, 0 | 9021, 0, 0 |
+| Détection, file pleine, fin de panne, reconnexion (s après T0) | sans objet | 0,2 ; 51,0 ; 89,3 ; 100,2 | 61,8 ; aucune ; 60,0 ; 61,8 |
+| Fenêtre effective | 0 s | 100,2 s | 61,8 s |
+| Modèle : prévu, observé dans la fenêtre (écart) | 0, 0 (0) | 977, 972 (−5) | 1234, 541 (−693) |
+| Écart d'heure hors fenêtre : médiane, max | 1,039 s ; 2,0 s | 1,044 s ; 101,965 s | 1,046 s ; 2,432 s |
+| Écart d'heure dans la fenêtre : médiane, max | sans objet | 76,33 s ; 101,017 s | 19,062 s ; 35,694 s |
+| Alertes buffer | aucune | aucune | aucune |
+| Messages « Large message size » | 42 | 52 | 48 |
+
+Conditions de passage à E11 :
+
+| Condition | Chiffre | Remplie |
+|---|---|---|
+| S0 à 100 % hors octet nul | 8384 / 8384 | oui |
+| `predecoder.timestamp` identique | 0 différente, 0 absente dans les trois essais | oui |
+| Écart d'heure médian sous 1 s | 1,039 s (S0), 1,044 s (S1b), 1,046 s (S2b) | non |
+| S1b : pertes et message de file pleine | 972 perdues ; « message queue is full (1024) » présent une fois | oui |
+
+L'écart d'heure de S0 est réparti à peu près uniformément entre 0 et 2 s (`E10-S0-r01/analyse/delais.csv` : environ 420 à 460 lignes par dixième de seconde de 0,1 à 1,9 s) : l'agent relit le fichier surveillé toutes les 2 s (`logcollector.loop_timeout=2` dans `/var/ossec/etc/internal_options.conf` de l'agent, réglage par défaut). La médiane tombe donc vers 1 s par construction. L'heure d'origine (`predecoder.timestamp`) est exacte pour toutes les lignes. La condition de lancement de E11 de la partie « Plan réduit et horaires » du mode opératoire (S0 à 100 % et prédécodeur identique, E10 fini avant H0 + 2 h) était remplie : E11 a été lancé.
+
+E11 r01 et E13 r01 :
+
+| Essai | Complétude | Perdues (par phase) | Détection ; file pleine ; fin de panne ; reconnexion (s) | Prévu par le modèle, observé dans la fenêtre (écart) | Prévision de la p. 05 | Verdict |
+|---|---|---|---|---|---|---|
+| E11-S0 | 8383 / 8383 (100 %) | 0 | sans objet | 0, 0 (0) | 0 perte, 70 Ko reçues à 65 278 octets, 0 ligne à octet nul reçue | tenue (42 lignes de 70 Ko reçues à 65 278 octets, 0 octet nul reçu) |
+| E11-S1a | 9362 / 9536 (98,175 %) | 174 (après détection) | 0,2 ; 51,0 ; 44,4 ; 60,2 | 179, 174 (−5) | 0 perte tant que δ < 36 s | sans objet : la fenêtre réelle (60,2 s, 1203 lignes) dépasse 1024 lignes ; le modèle tient à 5 lignes près |
+| E11-S1b | 9463 / 10435 (90,685 %) | 972 (après détection) | 0,2 ; 51,0 ; 89,4 ; 100,2 | 977, 972 (−5) | au moins 176, écart au modèle sous 20 lignes | tenue |
+| E11-S1q | 10417 / 10417 (100 %) | 0 | 0,3 ; aucune ; 89,4 ; 100,3 | 0, 0 (0) | 0 perte | tenue |
+| E11-S2a | 8983 / 8983 (100 %) | 0 | 55,2 ; aucune ; 30,0 ; 55,2 | 1102, 0 | 0 perte | tenue |
+| E11-S2b | 9023 / 9582 (94,166 %) | 559 (20 avant panne, 539 avant détection) | 59,6 ; aucune ; 60,0 ; 60,6 | 1190, 539 (−651) | environ 920 perdues avant la détection | tenue sur le sens (pertes avant détection), réfutée sur le chiffre |
+| E11-S2q | 9022 / 9582 (94,156 %) | 560 (20 avant panne, 540 avant détection) | 59,7 ; aucune ; 60,0 ; 60,7 | 1192, 540 (−652) | comme S2b | tenue (560 contre 559) |
+| E11-S4 | 9590 / 9590 (100 %) | 0 | 50,0 ; aucune ; 60,2 ; 60,5 | 1202, 0 (−1202) | environ 1200 perdues, aucune alerte côté poste | réfutée : 0 perte, et « Server unavailable. Setting lock » dans le journal de l'agent |
+| E13-S3c | 9341 / 9516 (98,161 %) | 175 (après l'action) | 0,3 ; 51,0 ; 44,4 ; 60,3 | 180, 175 (−5) | comme S1a | tenue (175 contre 174 pour S1a, même fenêtre) |
+| E13-S6 | 9453 / 10237 (92,342 %) | 784 (20 avant panne, 5 avant détection, 694 après détection, 24 après l'action, 41 après reconnexion) | 0,2 ; 87,5 ; 81,5 ; 87,5 | 723, 723 (0) | environ 150 perdues (file au redémarrage) ; lignes écrites pendant l'arrêt de l'agent relues | tenue sur le mécanisme, réfutée sur le chiffre |
+| E13-S2k | 8952 / 9582 (93,425 %) | 630 (20 avant panne, 261 avant détection, 349 après détection) | 15,0 ; 67,0 ; 60,0 ; 83,7 | 647, 610 (−37) | moins de pertes qu'en S2b | réfutée sur le total (630 contre 559) ; tenue avant la détection (281 contre 559) |
+| E13-S3t | 9489 / 9516 (99,716 %) | 27 (après détection) | 0,2 ; aucune ; 44,4 ; 60,2 | 179, 27 (−152) | comme S3t0 | tenue (même issue que S3t0 : une petite perte au moment de la troncature) |
+| E13-S3t0 | 9561 / 9581 (99,791 %) | 20 (sans panne) | sans objet | 0, 0 | 0 perte ou environ 3000 | ni l'une ni l'autre : 20 lignes perdues |
+
+Faits relevés dans les fichiers bruts :
+- Arrêt du manager : `wazuh-control stop` rend la main 29,3 à 29,4 s après T0 et `essai.sh` n'attend la durée de la panne qu'ensuite (`T0_FIN_COMMANDE` dans `temps.env`) ; le redémarrage prend 11,7 à 13,4 s. Les pannes « 15 s » ont donc duré 44,4 s et les pannes « 60 s » 89,3 à 89,4 s. Le manager refuse les connexions dès T0 + 0,2 s (détection).
+- S2b et S2q (E10 et E11) : aucun message de l'agent pendant les 60 s de coupure. Au retour du réseau, « Partial write to server: message framing may be corrupted, reconnecting », puis « (1137): Lost connection with manager » et reconnexion dans la seconde. Les lignes perdues sont celles écrites de T0 − 1 s à T0 + 27 s environ (numéros 2381 à 2942 en E10).
+- S2a : l'agent écrit « Server unavailable. Setting lock » à T0 + 55,2 s, 25 s après la fin de la coupure, et se reconnecte dans la même seconde ; 0 perte.
+- S4 : « Server unavailable. Setting lock » à T0 + 50,0 s, puis « Process locked due to agent is offline » côté logcollector ; reconnexion à T0 + 60,5 s ; toutes les lignes arrivent.
+- S6 : redémarrage de l'agent de T0 + 36,4 s à T0 + 73,5 s (`T_ACTION`, `T_ACTION_FIN`). Lignes perdues : numéros 2381 à 3100 (écrites de T0 − 1,0 s à T0 + 35,0 s, 719 lignes) et 4127 à 4191 (écrites de T0 + 86,3 s à T0 + 89,5 s, 65 lignes), avec « message queue is full (1024) » à la reconnexion. Aucune ligne écrite pendant l'arrêt de l'agent n'est perdue.
+- S3t0 : les 20 lignes perdues (numéros 2981 à 3000) sont celles écrites dans la seconde qui précède la troncature (T0 + 30 s).
+- 70 Ko : dans les deux S0, les 42 lignes de 70 Ko (71 841 ou 71 842 octets) arrivent à 65 278 octets, et le journal de l'agent contient 42 messages « ERROR: Large message size », un par ligne.
+- Octet nul : 0 ligne reçue dans les 16 essais ; dans les deux S0, aucun message du journal de l'agent n'en parle (les seuls ERROR et WARNING sont les 42 « Large message size »).
+- Écart d'heure hors fenêtre : médiane entre 1,039 et 1,113 s dans les 16 essais. Dans la fenêtre, le champ `timestamp` est l'heure d'arrivée : médiane 76,33 s et max 101,0 s pour S1b.
+
+Graphiques (`results/2026-12-03-protocole-v2-docker/kpi/graphiques/`) :
+
+![Complétude par essai](../results/2026-12-03-protocole-v2-docker/kpi/graphiques/completude.png)
+
+![Pertes prévues et observées](../results/2026-12-03-protocole-v2-docker/kpi/graphiques/pertes-prevues-observees.png)
+
+![Chronologie des pannes](../results/2026-12-03-protocole-v2-docker/kpi/graphiques/chronologie-pannes.png)
+
+![Chronogramme E11-S1b](../results/2026-12-03-protocole-v2-docker/kpi/graphiques/chronogramme-E11-S1b-r01.png)
+
+![Chronogramme E11-S2b](../results/2026-12-03-protocole-v2-docker/kpi/graphiques/chronogramme-E11-S2b-r01.png)
+
+![Chronogramme E11-S4](../results/2026-12-03-protocole-v2-docker/kpi/graphiques/chronogramme-E11-S4-r01.png)
+
+![Chronogramme E13-S6](../results/2026-12-03-protocole-v2-docker/kpi/graphiques/chronogramme-E13-S6-r01.png)
 
 Interprétation :
-À venir.
+Rodage, un seul essai par scénario : ce sont des observations, pas des mesures répétées. Hypothèse par hypothèse :
+- HQ : tenue. Avec la file de 1024, les pertes suivent le modèle à 5 lignes près (S1b deux fois, S1a, S3c), le message de file pleine est là, et avec une file de 220 000 (S1q) il n'y a aucune perte pour la même fenêtre. Pas d'alerte du `client_buffer`. La prévision chiffrée de S1a ne s'applique pas : sur ce banc, l'arrêt par `wazuh-control` prend 29 s, la fenêtre dépasse 1024 lignes (limite 5 de ce banc).
+- HD : tenue sur le sens, pas sur le mécanisme ni sur le chiffre. Une coupure `drop` fait perdre sans alerte des lignes déjà envoyées (559 à 561 en S2b, 560 en S2q : la file n'y change rien), mais l'agent ne détecte rien pendant la coupure : il découvre la perte au retour du réseau (« Partial write »), et ce sont les 28 premières secondes de la coupure qui sont perdues, pas 46. S2a (30 s) ne perd rien. Le keep-alive court (S2k) divise par deux les pertes avant la détection mais en ajoute après (file pleine pendant l'attente de reconnexion) : 630 au total, plus que S2b. C'est l'hypothèse la plus exposée à la limite 1 (noyau WSL2 partagé, pile TCP de ce noyau) : ces chiffres ne valent que pour ce banc.
+- H2 : réfutée sur ce banc. Avec `wazuh-analysisd` suspendu, l'agent passe hors ligne au bout de 50 s, le logcollector se bloque, et tout arrive après la reprise (0 perte). Limite 4 : manager sans indexeur, et la suspension ne touche que `analysisd`.
+- H3 : tenue. `predecoder.timestamp` donne l'heure d'origine exacte pour toutes les lignes reçues des 16 essais, et `timestamp` est l'heure d'arrivée (jusqu'à 101 s de retard en S1b). Limite 3 : une seule horloge, le banc ne dit rien d'un vrai décalage. Le critère « écart médian sous 1 s » n'est pas atteignable avec `loop_timeout` à 2 s : il est à revoir dans le protocole, pas la chaîne.
+- H5 : tenue (S3c 175 pertes, S1a 174, même fenêtre).
+- HC : tenue. `copytruncate` fait perdre des lignes même sans panne (20 en S3t0, 27 en S3t), mais beaucoup moins que les 3000 envisagées : les lignes perdues sont celles d'environ 1 s avant la troncature, ce qui est compatible (sans le prouver) avec la perte des lignes écrites depuis la dernière lecture de l'agent, qui a lieu toutes les 2 s.
+- H6 : tenue sur le mécanisme (ce qui attendait en mémoire au redémarrage est perdu, ce qui a été écrit pendant l'arrêt de l'agent est relu), réfutée sur le chiffre (784 au lieu de 150) parce que le redémarrage a eu lieu à T0 + 36 s et non à T0 + 7,5 s (arrêt du manager de 29 s, limite 5). Nouveau : la relecture après le redémarrage remplit la file et fait perdre 65 lignes de plus à la reconnexion.
+- HL : tenue pour la troncature (65 278 octets), réfutée pour « signalée une seule fois » : une erreur par ligne trop longue.
+- HN : tenue (0 ligne à octet nul reçue, aucun message au niveau de journal par défaut).
+- HR : non testée (E12 abandonné faute de temps).
 
 Prochaine étape :
-Lancer E10 sur le banc Docker, puis vérifier les conditions de passage ci-dessus.
+1. Faire valider par Thimoté, Nathan et l'encadrant le passage à Docker, le plan réduit et ces résultats de rodage, en particulier le critère d'écart d'heure (à remplacer par « médiane sous `loop_timeout` + 0,1 s » ou à juger sur `predecoder.timestamp`) et la durée réelle des arrêts du manager (attendre la fin de `wazuh-control stop` avant de compter la durée de la panne, ou corriger les prévisions avec la fenêtre réelle, comme le fait déjà `analyse.py`).
+2. Faire les répétitions 2 à 5 de E11 et E13 pour avoir des médianes, puis E12 (HR, coupures de 30 min).
+3. Refaire S2a, S2b, S2k sur un vrai réseau ou au moins un autre noyau, pour savoir si l'absence de détection pendant la coupure vient du banc.
+
+Bilan pour le rendu :
+
+| Hypothèse | Scénarios | Essais | Verdict | Limite principale |
+|---|---|---|---|---|
+| HQ | S1a, S1b, S1q (et S3c) | S1b : 2 ; S1a, S1q, S3c : 1 | tenue (écart au modèle −5 lignes ; 0 perte avec Q = 220 000) | arrêt du manager de 29 s sur ce banc : fenêtres plus longues que prévu |
+| HD | S2a, S2b, S2q, S2k | S2b : 2 ; les autres : 1 | tenue sur le sens (559 à 561 pertes sans alerte), réfutée sur le chiffre (environ 920 prévues) et sur le moment de la détection | noyau WSL2 partagé : pile TCP différente du protocole |
+| H2 | S4 | 1 | réfutée (0 perte, alerte « Server unavailable » côté poste) | manager sans indexeur ; un seul essai |
+| H3 | tous | 16 | tenue (heure d'origine exacte dans `predecoder.timestamp`, `timestamp` = arrivée) | une seule horloge pour le poste et le manager |
+| H5 | S3c | 1 | tenue (175 contre 174 pour S1a) | un seul essai |
+| HC | S3t0, S3t | 1 chacun | tenue (20 et 27 pertes), mais moins que prévu | un seul essai, une seule cadence de rotation |
+| H6 | S6 | 1 | tenue sur le mécanisme, réfutée sur le chiffre (784 contre 150) | redémarrage à T0 + 36 s à cause de l'arrêt de 29 s |
+| HL | S0 | 2 | troncature tenue (65 278 octets) ; « signalée une seule fois » réfutée (42 messages) | aucune |
+| HN | S0 | 2 | tenue (0 / 17 reçues, aucun message) | niveau de journal par défaut seulement |
+| HR | S1cq | 0 | non testé (temps) | E12 abandonné |
