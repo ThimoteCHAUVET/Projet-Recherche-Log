@@ -27,7 +27,7 @@ Lire ces trois documents avant de commencer.
    le commiter seul avec un message qui explique le bug, et le noter dans le cahier comme écart.
 6. **Périmètre : plan réduit du 2026-12-03 (rendu le 2026-12-04).** Tout doit tenir en 4 h 30 depuis le début de la
    session, rédaction comprise. Suivre la partie 3 bis (ordre, points de contrôle horaires, ce qu'on abandonne). Ne pas
-   lancer E12, ni de deuxième série de E11 ou E13.
+   lancer E12, ni de deuxième série de E11 ou E13. Garder 30 min à la fin pour les indicateurs, les graphiques et le cahier.
 7. **Essai invalide** (p. 05, « Quand un essai ne compte pas », adaptée au banc Docker) : manager inactif au départ, agent
    non connecté, essai à cheval sur minuit UTC, intervention sur le PC pendant l'essai. Un essai invalide est gardé, noté
    dans le cahier, et refait avec la répétition suivante (`lancer-serie.sh E10 2 <scénario>`).
@@ -118,14 +118,30 @@ avant la détection). Pour S2b, rappeler que la détection dépend du noyau (lim
 
 ## 5. Ranger et écrire
 
-1. Copier `~/banc-resultats/E10-r01/` dans `results/<date du jour>-protocole-v2-docker/E10-r01/` (date au format
+1. Copier chaque série (`~/banc-resultats/E10-r01/`, `E11-r01/`, `E13-r01/` selon ce qui a tourné) dans
+   `results/<date du jour>-protocole-v2-docker/<série>/` (date au format
    AAAA-MM-JJ). Vérifier `sha256sum -c SHA256SUMS` dans chaque dossier d'essai après la copie.
 2. Écrire `results/<date>-protocole-v2-docker/README.md` sur le modèle de `results/2026-12-01-etude-preliminaire/README.md`
    (branche `etude-preliminaire-2026-12-01`) : qui a produit les résultats et comment (agent Claude Code à la demande de
    Yassine, banc Docker), contenu des dossiers, correspondance des noms, écarts, et calculer un `SHA256SUMS` global.
-3. Pour E11 et E13, faire le même tableau qu'en partie 4, scénario par scénario, avec la prévision de la p. 05 et le
+3. **Indicateurs et graphiques.** Une fois toutes les séries copiées, lancer :
+   ```
+   sudo apt-get install -y python3-matplotlib   # ou : pip install --user matplotlib
+   python3 outils/mesure-vm/kpi.py results/<date>-protocole-v2-docker results/<date>-protocole-v2-docker/kpi
+   ```
+   Cela écrit dans `kpi/` : `kpi-essais.csv` (une ligne par essai, tous les indicateurs de `resume.json`),
+   `kpi-scenarios.csv` (médiane, min et max par scénario), `pertes-par-phase.csv`, `pertes-par-categorie.csv`,
+   `plages-perdues.csv`, `delais-tous.csv`, des graphiques dans `kpi/graphiques/` (complétude, pertes prévues et
+   observées, pertes par phase, chronologie des pannes, un chronogramme par essai, écarts d'heure) et `rapport.html`
+   (page autonome avec tableaux et graphiques). Lancer aussi `synthese.py` sur chaque dossier de série. Regarder chaque
+   graphique avant de l'utiliser : un graphique vide ou incohérent signale un problème d'analyse, à noter. Commiter le
+   dossier `kpi/` avec les résultats (il est recalculable, il n'entre pas dans les `SHA256SUMS` des essais).
+   Dans la p. 07 du cahier, insérer les graphiques principaux avec des liens Markdown relatifs
+   (`![titre](../results/<date>-protocole-v2-docker/kpi/graphiques/completude.png)`) : complétude, pertes prévues et
+   observées, chronologie des pannes, et les chronogrammes de S1b, S2b, S4 et S6.
+4. Pour E11 et E13, faire le même tableau qu'en partie 4, scénario par scénario, avec la prévision de la p. 05 et le
    verdict (tenue, réfutée, sans objet).
-4. Remplir la p. 07 du cahier : « Environnement » (versions réelles relevées : Docker, noyau, Windows, WSL, commit du
+5. Remplir la p. 07 du cahier : « Environnement » (versions réelles relevées : Docker, noyau, Windows, WSL, commit du
    dépôt, empreintes des images), « Résultats bruts » (chemins), « Observations » (le tableau de la partie 4, chiffres
    seulement), « Interprétation » (hypothèse par hypothèse : HQ, HD, H3, HL, HN, prévision tenue ou réfutée, avec les
    limites du banc qui comptent pour chacune), « Prochaine étape » (E11 si les conditions sont remplies, après validation
@@ -133,8 +149,8 @@ avant la détection). Pour S2b, rappeler que la détection dépend du noyau (lim
    Ajouter à la fin de la p. 07 un tableau « Bilan pour le rendu » : une ligne par hypothèse (HQ, HD, H2, H3, H5, HC, H6,
    HL, HN, HR), avec le scénario, le nombre d'essais, le verdict et la limite principale. HR et tout ce qui n'a pas été
    mesuré : « non testé (temps) ».
-5. Mettre à jour le sommaire du cahier si une page est ajoutée.
-6. Commiter (résultats d'un côté, cahier de l'autre) et pousser sur `cahier-yassine-p01-p03`.
+6. Mettre à jour le sommaire du cahier si une page est ajoutée.
+7. Commiter (résultats d'un côté, cahier de l'autre) et pousser sur `cahier-yassine-p01-p03`.
 
 ## 6. Compte rendu final
 

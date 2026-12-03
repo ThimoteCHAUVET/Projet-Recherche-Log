@@ -12,6 +12,7 @@ Ce dossier contient tout ce qu'il faut pour monter le banc et lancer les essais 
 | `suivi_journal.py` | horodate à la milliseconde chaque ligne du journal de l'agent | poste (lancé par `essai.sh`) |
 | `analyse.py` | calcule toutes les mesures d'un essai | poste ou n'importe quel PC (Python 3, sans dépendance) |
 | `synthese.py` | regroupe les essais par scénario (médiane, min, max) | idem |
+| `kpi.py` | exporte tous les indicateurs en CSV, trace les graphiques et écrit `rapport.html` | idem (matplotlib pour les graphiques) |
 | `versions.sh` | relève les versions du poste | poste |
 | `banc-manager.sh` | les seules commandes que le poste peut lancer sur le manager (via ssh + sudo) | manager |
 | `scenarios.tsv` | la liste des scénarios et leurs réglages | |
