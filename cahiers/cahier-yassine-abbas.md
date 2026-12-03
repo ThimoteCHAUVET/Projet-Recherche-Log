@@ -564,7 +564,7 @@ Environnement (versions, commandes) :
 - Poste : `ubuntu:24.04` + `wazuh-agent 4.14.11-1`.
 - Réseau Docker interne `10.10.10.0/24`, manager en .10, poste en .20, sans accès extérieur.
 - Versions de Docker, du noyau des conteneurs et de Windows : relevées dans `resultats/journal-E10-r01.txt` à chaque série.
-- Lancement : `outils/mesure-docker/lancer-serie.bat` (par défaut `E10 1 S0 S1b S2b`).
+- Lancement : sous WSL, `outils/mesure-docker/lancer-serie.sh` (par défaut `E10 1 S0 S1b S2b`), par une session Claude Code autonome qui suit `outils/mesure-docker/MODE-OPERATOIRE-AGENT.md`.
 
 Ce que ce banc change par rapport au protocole v2 (limites à citer dans le rapport) :
 1. Noyau partagé, celui de Docker Desktop (WSL2), au lieu du 6.8.0-149 figé. HD (pertes avant détection d'une coupure `drop`, scénarios S2) dépend de la pile TCP du noyau : les résultats S2 ne vaudront que pour ce noyau.

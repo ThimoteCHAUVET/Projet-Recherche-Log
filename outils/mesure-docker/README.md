@@ -10,11 +10,20 @@ et le manager avec `wazuh-control`, que l'unité systemd de Wazuh appelle elle-m
 | `docker-compose.yml` | deux conteneurs sur un réseau interne `10.10.10.0/24` : `banc-manager` (10.10.10.10) et `banc-poste` (10.10.10.20) |
 | `manager/Dockerfile` | Ubuntu 24.04 + paquet officiel `wazuh-manager 4.14.11-1`, `logall_json` à `yes`, sshd et `banc-manager.sh` |
 | `poste/Dockerfile` | Ubuntu 24.04 + `wazuh-agent 4.14.11-1`, le banc dans `/root/banc` |
-| `banc-docker.ps1`, `lancer-serie.bat` | sur l'hôte Windows : construit les images, recrée les conteneurs, lance une série, copie les résultats |
+| `lancer-serie.sh` | sous WSL ou Linux : construit les images, recrée les conteneurs, lance une série, copie les résultats et vérifie leur intégrité |
+| `banc-docker.ps1`, `lancer-serie.bat` | la même chose depuis Windows (PowerShell) |
+| `MODE-OPERATOIRE-AGENT.md` | consignes pour qu'une session Claude Code autonome mène E10 de bout en bout et remplisse le cahier |
 
 ## Lancer une série
 
-Docker Desktop démarré (moteur WSL2), dépôt cloné dans un dossier `X\depot\` :
+Sous WSL (recommandé), Docker Desktop démarré avec l'intégration WSL :
+
+```
+bash outils/mesure-docker/lancer-serie.sh                         # E10 1 S0 S1b S2b, résultats dans ~/banc-resultats/
+bash outils/mesure-docker/lancer-serie.sh E11 1 S1q S4 S0 S2a S2b S2q S1a S1b
+```
+
+Depuis Windows, dépôt cloné dans un dossier `X\depot\` :
 
 ```
 X\depot\outils\mesure-docker\lancer-serie.bat                    # E10 1 S0 S1b S2b
