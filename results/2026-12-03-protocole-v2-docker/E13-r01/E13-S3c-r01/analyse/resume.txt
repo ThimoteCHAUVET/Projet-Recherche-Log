@@ -1,0 +1,21 @@
+Essai E13-S3c-r01 (S3c) : Arrêt 15 s + rotation en mode create à mi-panne
+Panne stop de 15 s, action rot-create, file du logcollector 1024, notify 20 s, reconnexion 60 s, only-future-events yes
+
+Complétude : 9341 / 9516 lignes (98.161 %)
+Perdues : 175, par phase : {'après action': 175}
+Plages perdues : [(3405, 3579, 175)]
+Doublons : 0
+Lignes altérées : 47 {'l70k': 47}
+Lignes avec octet nul reçues : 0 / 19
+Prédécodeur, heure d'origine retrouvée : 9341 identiques, 0 différentes, 0 absentes
+
+Détection 0.3 s, file pleine 51.0 s, fin de panne 44.4 s, reconnexion 60.3 s (fenêtre effective 60.3 s, journal horodaté à la ms)
+Modèle : max(0, lignes écrites dans la fenêtre effective - Q)
+  prévu 180, observé 175 (écart -5) sur 1204 lignes écrites dans la fenêtre, dont 6 avant détection
+
+Écart heure SIEM - heure d'écriture, hors fenêtre : médiane 1.04 s, max 61.993 s (n=8312)
+Écart heure SIEM - heure d'écriture, dans la fenêtre : médiane 36.309 s, max 60.997 s (n=1029)
+Rattrapage après reconnexion : 2.8 s
+Alertes buffer : []
+Messages 'Large message size' : 46
+Horloge du poste par rapport au manager (chrony) : {'avant': None, 'apres': None}

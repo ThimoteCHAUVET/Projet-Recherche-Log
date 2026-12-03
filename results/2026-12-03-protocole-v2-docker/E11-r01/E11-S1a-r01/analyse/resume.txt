@@ -1,0 +1,21 @@
+Essai E11-S1a-r01 (S1a) : Arrêt du manager 15 s (sous le seuil de la file)
+Panne stop de 15 s, action none, file du logcollector 1024, notify 20 s, reconnexion 60 s, only-future-events yes
+
+Complétude : 9362 / 9536 lignes (98.175 %)
+Perdues : 174, par phase : {'après détection': 174}
+Plages perdues : [(3407, 3580, 174)]
+Doublons : 0
+Lignes altérées : 47 {'l70k': 47}
+Lignes avec octet nul reçues : 0 / 19
+Prédécodeur, heure d'origine retrouvée : 9362 identiques, 0 différentes, 0 absentes
+
+Détection 0.2 s, file pleine 51.0 s, fin de panne 44.4 s, reconnexion 60.2 s (fenêtre effective 60.2 s, journal horodaté à la ms)
+Modèle : max(0, lignes écrites dans la fenêtre effective - Q)
+  prévu 179, observé 174 (écart -5) sur 1203 lignes écrites dans la fenêtre, dont 5 avant détection
+
+Écart heure SIEM - heure d'écriture, hors fenêtre : médiane 1.052 s, max 61.974 s (n=8333)
+Écart heure SIEM - heure d'écriture, dans la fenêtre : médiane 36.339 s, max 61.026 s (n=1029)
+Rattrapage après reconnexion : 2.9 s
+Alertes buffer : []
+Messages 'Large message size' : 47
+Horloge du poste par rapport au manager (chrony) : {'avant': None, 'apres': None}

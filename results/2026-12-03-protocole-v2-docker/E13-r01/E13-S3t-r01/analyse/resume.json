@@ -1,0 +1,107 @@
+{
+  "run": "E13-S3t-r01",
+  "scenario": "S3t",
+  "description": "Arrêt 15 s + rotation en mode copytruncate à mi-panne",
+  "panne": "stop",
+  "duree_s": 15,
+  "action": "rot-copytruncate",
+  "queue_size": 1024,
+  "notify": 20,
+  "reconnect": 60,
+  "only_future_events": "yes",
+  "debit": 20.0,
+  "lignes_envoyees": 9535,
+  "lignes_de_file_envoyees": 9516,
+  "lignes_de_file_recues": 9489,
+  "completude_pct": 99.716,
+  "perdues": 27,
+  "perdues_par_phase": {
+    "après détection": 27
+  },
+  "plages_perdues": [
+    {
+      "de": 3101,
+      "a": 3127,
+      "n": 27,
+      "t_rel_debut_s": 35.0,
+      "t_rel_fin_s": 36.3
+    }
+  ],
+  "par_categorie": {
+    "acc": {
+      "envoyees": 763,
+      "recues": 761
+    },
+    "l2k": {
+      "envoyees": 124,
+      "recues": 124
+    },
+    "l70k": {
+      "envoyees": 47,
+      "recues": 47
+    },
+    "nul": {
+      "envoyees": 19,
+      "recues": 0
+    },
+    "std": {
+      "envoyees": 8582,
+      "recues": 8557
+    }
+  },
+  "lignes_nul": {
+    "envoyees": 19,
+    "recues": 0
+  },
+  "doublons": 0,
+  "alterees": 47,
+  "alterees_par_categorie": {
+    "l70k": 47
+  },
+  "non_reconnues": 0,
+  "predecodeur_timestamp": {
+    "identique": 9489,
+    "different": 0,
+    "absent": 0
+  },
+  "temps_rel_T0_s": {
+    "detection": 0.2,
+    "file_pleine": null,
+    "fin_panne": 44.4,
+    "reconnexion": 60.2,
+    "fenetre_effective_s": 60.2
+  },
+  "modele": {
+    "formule": "max(0, lignes écrites dans la fenêtre effective - Q)",
+    "Q": 1024,
+    "lignes_fenetre": 1203,
+    "lignes_avant_detection": 5,
+    "prevision_pertes": 179,
+    "pertes_observees_fenetre": 27,
+    "ecart": -152
+  },
+  "ecart_horodatage_s": {
+    "hors_fenetre": {
+      "n": 8313,
+      "min": 0.049,
+      "mediane": 1.058,
+      "p95": 1.933,
+      "max": 61.973
+    },
+    "dans_fenetre": {
+      "n": 1176,
+      "min": 5.763,
+      "mediane": 32.814,
+      "p95": 58.235,
+      "max": 61.025
+    }
+  },
+  "rattrapage_s": 5.8,
+  "alertes_buffer": [],
+  "messages_large_message_size": 45,
+  "journal_agent_precis": true,
+  "horloge_poste_vs_manager_s": {
+    "avant": null,
+    "apres": null
+  }
+}

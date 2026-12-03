@@ -1,0 +1,97 @@
+{
+  "run": "E11-S2a-r01",
+  "scenario": "S2a",
+  "description": "Réseau coupé 30 s (fin avant la détection attendue)",
+  "panne": "drop",
+  "duree_s": 30,
+  "action": "none",
+  "queue_size": 1024,
+  "notify": 20,
+  "reconnect": 60,
+  "only_future_events": "yes",
+  "debit": 20.0,
+  "lignes_envoyees": 9001,
+  "lignes_de_file_envoyees": 8983,
+  "lignes_de_file_recues": 8983,
+  "completude_pct": 100.0,
+  "perdues": 0,
+  "perdues_par_phase": {},
+  "plages_perdues": [],
+  "par_categorie": {
+    "acc": {
+      "envoyees": 720,
+      "recues": 720
+    },
+    "l2k": {
+      "envoyees": 117,
+      "recues": 117
+    },
+    "l70k": {
+      "envoyees": 45,
+      "recues": 45
+    },
+    "nul": {
+      "envoyees": 18,
+      "recues": 0
+    },
+    "std": {
+      "envoyees": 8101,
+      "recues": 8101
+    }
+  },
+  "lignes_nul": {
+    "envoyees": 18,
+    "recues": 0
+  },
+  "doublons": 0,
+  "alterees": 45,
+  "alterees_par_categorie": {
+    "l70k": 45
+  },
+  "non_reconnues": 0,
+  "predecodeur_timestamp": {
+    "identique": 8983,
+    "different": 0,
+    "absent": 0
+  },
+  "temps_rel_T0_s": {
+    "detection": 55.2,
+    "file_pleine": null,
+    "fin_panne": 30.0,
+    "reconnexion": 55.2,
+    "fenetre_effective_s": 55.2
+  },
+  "modele": {
+    "formule": "lignes envoyées avant la détection + max(0, lignes bloquées après la détection - Q)",
+    "Q": 1024,
+    "lignes_fenetre": 1103,
+    "lignes_avant_detection": 1102,
+    "prevision_pertes": 1102,
+    "pertes_observees_fenetre": 0,
+    "ecart": -1102
+  },
+  "ecart_horodatage_s": {
+    "hors_fenetre": {
+      "n": 7880,
+      "min": 0.044,
+      "mediane": 1.057,
+      "p95": 1.929,
+      "max": 56.187
+    },
+    "dans_fenetre": {
+      "n": 1103,
+      "min": 6.163,
+      "mediane": 30.412,
+      "p95": 52.44,
+      "max": 55.188
+    }
+  },
+  "rattrapage_s": 6.2,
+  "alertes_buffer": [],
+  "messages_large_message_size": 45,
+  "journal_agent_precis": true,
+  "horloge_poste_vs_manager_s": {
+    "avant": null,
+    "apres": null
+  }
+}

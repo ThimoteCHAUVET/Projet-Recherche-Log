@@ -1,0 +1,147 @@
+[2026-12-03T14:27:26Z] ===== série E11-r01 : S1q S4 S0 S2a S2b S2q S1a S1b
+[2026-12-03T14:27:26Z] docker : 29.10.1 (linux/amd64)
+[2026-12-03T14:27:26Z] noyau des conteneurs : 6.18.58.1-microsoft-standard-WSL2
+[2026-12-03T14:27:26Z] hôte : MINGW64_NT-10.0-26300 PC-YassineBiBi 3.6.10-5a1665c8.x86_64 2026-09-28 10:40 UTC x86_64 Msys
+[2026-12-03T14:27:26Z] WSL : MINGW64_NT-10.0-26300 version 3.6.10-5a1665c8.x86_64 (@runnervm99s1a) (gcc version 15.3.0 (GCC) ) 2026-09-28 10:40 UTC
+[2026-12-03T14:27:26Z] dépôt : fatal: cannot change to '/c/Users/yassi/Projet-Recherche-Log': No such file or directory
+[2026-12-03T14:27:26Z] état git : 0 fichier(s) modifié(s) non commité(s)
+[2026-12-03T14:27:26Z] construction des images (paquets wazuh 4.14.11-1)
+ Image banc/manager:4.14.11-1 Building 
+ Image banc/poste:4.14.11-1 Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.07kB 0.0s done
+#1 DONE 0.0s
+
+#2 [poste internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.26kB done
+#2 DONE 0.0s
+
+#3 [manager internal] load build definition from Dockerfile
+#3 transferring dockerfile: 2.04kB done
+#3 DONE 0.0s
+
+#4 [manager internal] load metadata for docker.io/library/ubuntu:24.04
+#4 DONE 0.7s
+
+#5 [manager internal] load .dockerignore
+#5 transferring context: 2B done
+#5 DONE 0.0s
+
+#6 [poste 1/6] FROM docker.io/library/ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+#6 resolve docker.io/library/ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391 0.0s done
+#6 DONE 0.0s
+
+#7 [manager internal] load build context
+#7 transferring context: 685B done
+#7 DONE 0.0s
+
+#8 [manager 5/7] COPY mesure-vm/banc-manager.sh /usr/local/sbin/banc-manager.sh
+#8 CACHED
+
+#9 [manager 3/7] RUN sed -i 's#<logall_json>no</logall_json>#<logall_json>yes</logall_json>#' /var/ossec/etc/ossec.conf  && grep -q '<logall_json>yes</logall_json>' /var/ossec/etc/ossec.conf
+#9 CACHED
+
+#10 [manager 2/7] RUN apt-get update && apt-get install -y --no-install-recommends gnupg curl ca-certificates apt-transport-https       openssh-server sudo procps iproute2  && curl -s https://packages.wazuh.com/key/GPG-KEY-WAZUH | gpg --no-default-keyring --keyring gnupg-ring:/usr/share/keyrings/wazuh.gpg --import  && chmod 644 /usr/share/keyrings/wazuh.gpg  && echo "deb [signed-by=/usr/share/keyrings/wazuh.gpg] https://packages.wazuh.com/4.x/apt/ stable main" > /etc/apt/sources.list.d/wazuh.list  && apt-get update && apt-get install -y wazuh-manager=4.14.11-1  && rm -f /etc/apt/sources.list.d/wazuh.list && rm -rf /var/lib/apt/lists/*
+#10 CACHED
+
+#11 [manager 6/7] COPY mesure-docker/manager/demarrage.sh /usr/local/sbin/demarrage.sh
+#11 CACHED
+
+#12 [manager 4/7] RUN useradd -m -s /bin/bash wazuh-user && passwd -l wazuh-user  && echo 'wazuh-user ALL=(root) NOPASSWD: /usr/local/sbin/banc-manager.sh' > /etc/sudoers.d/banc && chmod 0440 /etc/sudoers.d/banc  && mkdir -p /run/sshd && sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config
+#12 CACHED
+
+#13 [manager 7/7] RUN chmod 0755 /usr/local/sbin/banc-manager.sh /usr/local/sbin/demarrage.sh
+#13 CACHED
+
+#14 [poste internal] load build context
+#14 transferring context: 93.78kB 0.0s done
+#14 DONE 0.0s
+
+#15 [poste 2/6] RUN apt-get update && apt-get install -y --no-install-recommends gnupg curl ca-certificates apt-transport-https       python3 nftables openssh-client logrotate procps iproute2 iputils-ping  && curl -s https://packages.wazuh.com/key/GPG-KEY-WAZUH | gpg --no-default-keyring --keyring gnupg-ring:/usr/share/keyrings/wazuh.gpg --import  && chmod 644 /usr/share/keyrings/wazuh.gpg  && echo "deb [signed-by=/usr/share/keyrings/wazuh.gpg] https://packages.wazuh.com/4.x/apt/ stable main" > /etc/apt/sources.list.d/wazuh.list  && apt-get update && WAZUH_MANAGER="10.10.10.10" WAZUH_AGENT_NAME="poste-01" apt-get install -y wazuh-agent=4.14.11-1  && rm -f /etc/apt/sources.list.d/wazuh.list && rm -rf /var/lib/apt/lists/*
+#15 CACHED
+
+#16 [poste 5/6] COPY mesure-docker/poste/demarrage.sh /usr/local/sbin/demarrage.sh
+#16 CACHED
+
+#17 [poste 3/6] COPY mesure-vm/ /root/banc/
+#17 CACHED
+
+#18 [poste 4/6] RUN cp /root/banc/config/banc.conf.exemple /root/banc/banc.conf && chmod +x /root/banc/*.sh /root/banc/*.py
+#18 CACHED
+
+#19 [poste 6/6] RUN chmod 0755 /usr/local/sbin/demarrage.sh
+#19 CACHED
+
+#20 [poste] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:903f735f7de192b7f53a3a46ad1fcc3f8468212535c41e0d7018435e368f86ad done
+#20 exporting config sha256:2afaaf1d636674a66e3116f9fdc5fdc0f13e0655939e379016d797eee552c45c
+#20 ...
+
+#21 [manager] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:6d8141ac799a48ed760b81ba1609367b97d31e734b125a5c7db09494fb440249 done
+#21 exporting config sha256:cda647ed7ba2eb761ba83c50c91ba2ddb98205b5905721e9b6000448fa44a7d4 done
+#21 exporting attestation manifest sha256:cea4e0509dd3884066a2571dab39b5e119317a7078c1bdbafc63f2cc7ca3669c 0.0s done
+#21 exporting manifest list sha256:06e332a89c7c143e958442bb211f9c90f2437785a6c3306586b8a35e91972cf4 0.0s done
+#21 naming to docker.io/banc/manager:4.14.11-1 done
+#21 unpacking to docker.io/banc/manager:4.14.11-1 0.0s done
+#21 DONE 0.1s
+
+#20 [poste] exporting to image
+#20 exporting config sha256:2afaaf1d636674a66e3116f9fdc5fdc0f13e0655939e379016d797eee552c45c done
+#20 exporting attestation manifest sha256:63d1be0bed0f841831e1219c8ff5535c5fd972f2610c8791684aa3e8fcd09172 0.0s done
+#20 exporting manifest list sha256:b6811b0d7e443737257bccdfd5ff457a0981b16acc318d419cfa540fe2e457c6 0.0s done
+#20 naming to docker.io/banc/poste:4.14.11-1 done
+#20 unpacking to docker.io/banc/poste:4.14.11-1 0.0s done
+#20 DONE 0.1s
+
+#22 [manager] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [poste] resolving provenance for metadata file
+#23 DONE 0.0s
+ Image banc/manager:4.14.11-1 Built 
+ Image banc/poste:4.14.11-1 Built 
+[2026-12-03T14:27:28Z] image banc/manager : sha256:06e332a89c7c143e958442bb211f9c90f2437785a6c3306586b8a35e91972cf4
+[2026-12-03T14:27:28Z] image banc/poste : sha256:b6811b0d7e443737257bccdfd5ff457a0981b16acc318d419cfa540fe2e457c6
+[2026-12-03T14:27:28Z] recréation des conteneurs
+ Container banc-poste Stopping 
+ Container banc-manager Stopping 
+ Container banc-poste Stopped 
+ Container banc-poste Removing 
+ Container banc-poste Removed 
+ Container banc-manager Stopped 
+ Container banc-manager Removing 
+ Container banc-manager Removed 
+ Volume banc-wazuh_cles Removing 
+ Network banc-wazuh_banc Removing 
+ Volume banc-wazuh_cles Removed 
+ Network banc-wazuh_banc Removed 
+ Network banc-wazuh_banc Creating 
+ Volume banc-wazuh_cles Creating 
+ Volume banc-wazuh_cles Created 
+ Network banc-wazuh_banc Created 
+ Container banc-poste Creating 
+ Container banc-manager Creating 
+ Container banc-poste Created 
+ Container banc-manager Created 
+ Container banc-poste Starting 
+ Container banc-manager Starting 
+ Container banc-poste Started 
+ Container banc-manager Started 
+[2026-12-03T14:27:32Z] attente du manager et de l'accès ssh depuis le poste
+Warning: Permanently added '10.10.10.10' (ED25519) to the list of known hosts.
+[2026-12-03T14:27:43Z] manager actif, 60 s d'attente avant la série
+[2026-12-03T14:28:44Z] série lancée : ne plus utiliser le PC jusqu'à la fin
+[2026-12-03T16:00:23Z] série terminée
+[2026-12-03T16:00:24Z] résultats copiés dans C:/Users/yassi/banc-resultats/E11-r01
+[2026-12-03T16:00:24Z] intégrité OK : E11-S0-r01
+[2026-12-03T16:00:24Z] intégrité OK : E11-S1a-r01
+[2026-12-03T16:00:24Z] intégrité OK : E11-S1b-r01
+[2026-12-03T16:00:25Z] intégrité OK : E11-S1q-r01
+[2026-12-03T16:00:25Z] intégrité OK : E11-S2a-r01
+[2026-12-03T16:00:25Z] intégrité OK : E11-S2b-r01
+[2026-12-03T16:00:25Z] intégrité OK : E11-S2q-r01
+[2026-12-03T16:00:25Z] intégrité OK : E11-S4-r01
+[2026-12-03T16:00:25Z] ===== fin

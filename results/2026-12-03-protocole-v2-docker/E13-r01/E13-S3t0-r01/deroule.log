@@ -1,0 +1,8 @@
+[16:48:05] == E13-S3t0-r01 : Témoin copytruncate sans panne (rotation à 30 s)
+[16:48:05] remise à zéro de l'agent (queue=1024 notify=20 reconnect=60 only-future-events=yes)
+[16:48:47] générateur lancé (pid 2126, 20 lignes/s), 120 s de fonctionnement normal
+[16:50:47] panne : none pendant 60 s, action à mi-panne : rot-copytruncate
+[16:51:47] fin de panne, 300 s de génération normale
+gen: arrêt après 9600 lignes
+[16:56:47] attente de la remontée (calme de 120 s, au plus 1800 s)
+[16:59:03] 9561 lignes reçues pour E13-S3t0-r01

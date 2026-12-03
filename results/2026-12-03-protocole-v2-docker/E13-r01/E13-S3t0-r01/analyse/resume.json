@@ -1,0 +1,101 @@
+{
+  "run": "E13-S3t0-r01",
+  "scenario": "S3t0",
+  "description": "Témoin copytruncate sans panne (rotation à 30 s)",
+  "panne": "none",
+  "duree_s": 60,
+  "action": "rot-copytruncate",
+  "queue_size": 1024,
+  "notify": 20,
+  "reconnect": 60,
+  "only_future_events": "yes",
+  "debit": 20.0,
+  "lignes_envoyees": 9600,
+  "lignes_de_file_envoyees": 9581,
+  "lignes_de_file_recues": 9561,
+  "completude_pct": 99.791,
+  "perdues": 20,
+  "perdues_par_phase": {
+    "pas de panne": 20
+  },
+  "plages_perdues": [
+    {
+      "de": 2981,
+      "a": 3000,
+      "n": 20,
+      "t_rel_debut_s": 29.0,
+      "t_rel_fin_s": 30.0
+    }
+  ],
+  "par_categorie": {
+    "acc": {
+      "envoyees": 768,
+      "recues": 767
+    },
+    "l2k": {
+      "envoyees": 125,
+      "recues": 125
+    },
+    "l70k": {
+      "envoyees": 48,
+      "recues": 47
+    },
+    "nul": {
+      "envoyees": 19,
+      "recues": 0
+    },
+    "std": {
+      "envoyees": 8640,
+      "recues": 8622
+    }
+  },
+  "lignes_nul": {
+    "envoyees": 19,
+    "recues": 0
+  },
+  "doublons": 0,
+  "alterees": 47,
+  "alterees_par_categorie": {
+    "l70k": 47
+  },
+  "non_reconnues": 0,
+  "predecodeur_timestamp": {
+    "identique": 9561,
+    "different": 0,
+    "absent": 0
+  },
+  "temps_rel_T0_s": {
+    "detection": null,
+    "file_pleine": null,
+    "fin_panne": 60.0,
+    "reconnexion": null,
+    "fenetre_effective_s": 0
+  },
+  "modele": {
+    "formule": "aucune perte attendue (pas de panne)",
+    "Q": 1024,
+    "lignes_fenetre": 0,
+    "lignes_avant_detection": 0,
+    "prevision_pertes": 0,
+    "pertes_observees_fenetre": 0,
+    "ecart": 0
+  },
+  "ecart_horodatage_s": {
+    "hors_fenetre": {
+      "n": 9561,
+      "min": 0.047,
+      "mediane": 1.113,
+      "p95": 12.01,
+      "max": 34.969
+    },
+    "dans_fenetre": null
+  },
+  "rattrapage_s": null,
+  "alertes_buffer": [],
+  "messages_large_message_size": 45,
+  "journal_agent_precis": true,
+  "horloge_poste_vs_manager_s": {
+    "avant": null,
+    "apres": null
+  }
+}

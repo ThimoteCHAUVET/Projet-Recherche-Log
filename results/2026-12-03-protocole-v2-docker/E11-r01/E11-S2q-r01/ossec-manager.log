@@ -1,0 +1,5 @@
+2026/12/03 15:32:50 wazuh-modulesd:content-updater: WARNING: Offset processing failed. Triggered a snapshot download.
+2026/12/03 15:32:50 wazuh-modulesd:content-updater: WARNING: Couldn't run full content download: Error -1 from server: Could not resolve hostname - Response body: .
+2026/12/03 15:32:50 wazuh-modulesd:content-updater: ERROR: Action for 'vulnerability_feed_manager' failed: Error -1 from server: Could not resolve hostname - Response body: .
+2026/12/03 15:32:51 wazuh-modulesd:syscollector: INFO: Starting evaluation.
+2026/12/03 15:33:03 wazuh-modulesd:syscollector: INFO: Evaluation finished.

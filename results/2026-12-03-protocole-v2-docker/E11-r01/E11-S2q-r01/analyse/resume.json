@@ -1,0 +1,115 @@
+{
+  "run": "E11-S2q-r01",
+  "scenario": "S2q",
+  "description": "Comme S2b, file du logcollector à 220000",
+  "panne": "drop",
+  "duree_s": 60,
+  "action": "none",
+  "queue_size": 220000,
+  "notify": 20,
+  "reconnect": 60,
+  "only_future_events": "yes",
+  "debit": 20.0,
+  "lignes_envoyees": 9601,
+  "lignes_de_file_envoyees": 9582,
+  "lignes_de_file_recues": 9022,
+  "completude_pct": 94.156,
+  "perdues": 560,
+  "perdues_par_phase": {
+    "avant panne": 20,
+    "avant détection": 540
+  },
+  "plages_perdues": [
+    {
+      "de": 2381,
+      "a": 2749,
+      "n": 369,
+      "t_rel_debut_s": -1.0,
+      "t_rel_fin_s": 17.4
+    },
+    {
+      "de": 2751,
+      "a": 2941,
+      "n": 191,
+      "t_rel_debut_s": 17.5,
+      "t_rel_fin_s": 27.0
+    }
+  ],
+  "par_categorie": {
+    "acc": {
+      "envoyees": 768,
+      "recues": 723
+    },
+    "l2k": {
+      "envoyees": 125,
+      "recues": 118
+    },
+    "l70k": {
+      "envoyees": 48,
+      "recues": 45
+    },
+    "nul": {
+      "envoyees": 19,
+      "recues": 0
+    },
+    "std": {
+      "envoyees": 8641,
+      "recues": 8136
+    }
+  },
+  "lignes_nul": {
+    "envoyees": 19,
+    "recues": 0
+  },
+  "doublons": 0,
+  "alterees": 45,
+  "alterees_par_categorie": {
+    "l70k": 45
+  },
+  "non_reconnues": 0,
+  "predecodeur_timestamp": {
+    "identique": 9022,
+    "different": 0,
+    "absent": 0
+  },
+  "temps_rel_T0_s": {
+    "detection": 59.7,
+    "file_pleine": null,
+    "fin_panne": 60.0,
+    "reconnexion": 60.7,
+    "fenetre_effective_s": 60.7
+  },
+  "modele": {
+    "formule": "lignes envoyées avant la détection + max(0, lignes bloquées après la détection - Q)",
+    "Q": 220000,
+    "lignes_fenetre": 1212,
+    "lignes_avant_detection": 1192,
+    "prevision_pertes": 1192,
+    "pertes_observees_fenetre": 540,
+    "ecart": -652
+  },
+  "ecart_horodatage_s": {
+    "hors_fenetre": {
+      "n": 8350,
+      "min": 0.05,
+      "mediane": 1.059,
+      "p95": 1.933,
+      "max": 6.378
+    },
+    "dans_fenetre": {
+      "n": 672,
+      "min": 6.428,
+      "mediane": 22.498,
+      "p95": 37.043,
+      "max": 38.626
+    }
+  },
+  "rattrapage_s": 6.4,
+  "alertes_buffer": [],
+  "messages_large_message_size": 48,
+  "journal_agent_precis": true,
+  "horloge_poste_vs_manager_s": {
+    "avant": null,
+    "apres": null
+  }
+}

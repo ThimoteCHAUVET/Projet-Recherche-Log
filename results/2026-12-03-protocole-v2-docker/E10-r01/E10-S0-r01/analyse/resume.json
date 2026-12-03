@@ -1,0 +1,91 @@
+{
+  "run": "E10-S0-r01",
+  "scenario": "S0",
+  "description": "Témoin, sans panne",
+  "panne": "none",
+  "duree_s": 0,
+  "action": "none",
+  "queue_size": 1024,
+  "notify": 20,
+  "reconnect": 60,
+  "only_future_events": "yes",
+  "debit": 20.0,
+  "lignes_envoyees": 8401,
+  "lignes_de_file_envoyees": 8384,
+  "lignes_de_file_recues": 8384,
+  "completude_pct": 100.0,
+  "perdues": 0,
+  "perdues_par_phase": {},
+  "plages_perdues": [],
+  "par_categorie": {
+    "acc": {
+      "envoyees": 672,
+      "recues": 672
+    },
+    "l2k": {
+      "envoyees": 109,
+      "recues": 109
+    },
+    "l70k": {
+      "envoyees": 42,
+      "recues": 42
+    },
+    "nul": {
+      "envoyees": 17,
+      "recues": 0
+    },
+    "std": {
+      "envoyees": 7561,
+      "recues": 7561
+    }
+  },
+  "lignes_nul": {
+    "envoyees": 17,
+    "recues": 0
+  },
+  "doublons": 0,
+  "alterees": 42,
+  "alterees_par_categorie": {
+    "l70k": 42
+  },
+  "non_reconnues": 0,
+  "predecodeur_timestamp": {
+    "identique": 8384,
+    "different": 0,
+    "absent": 0
+  },
+  "temps_rel_T0_s": {
+    "detection": null,
+    "file_pleine": null,
+    "fin_panne": 0.0,
+    "reconnexion": null,
+    "fenetre_effective_s": 0
+  },
+  "modele": {
+    "formule": "aucune perte attendue (pas de panne)",
+    "Q": 1024,
+    "lignes_fenetre": 0,
+    "lignes_avant_detection": 0,
+    "prevision_pertes": 0,
+    "pertes_observees_fenetre": 0,
+    "ecart": 0
+  },
+  "ecart_horodatage_s": {
+    "hors_fenetre": {
+      "n": 8384,
+      "min": 0.07,
+      "mediane": 1.039,
+      "p95": 1.901,
+      "max": 2.0
+    },
+    "dans_fenetre": null
+  },
+  "rattrapage_s": null,
+  "alertes_buffer": [],
+  "messages_large_message_size": 42,
+  "journal_agent_precis": true,
+  "horloge_poste_vs_manager_s": {
+    "avant": null,
+    "apres": null
+  }
+}

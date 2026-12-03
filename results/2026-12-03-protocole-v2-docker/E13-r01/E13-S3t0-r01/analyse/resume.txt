@@ -1,0 +1,21 @@
+Essai E13-S3t0-r01 (S3t0) : Témoin copytruncate sans panne (rotation à 30 s)
+Panne none de 60 s, action rot-copytruncate, file du logcollector 1024, notify 20 s, reconnexion 60 s, only-future-events yes
+
+Complétude : 9561 / 9581 lignes (99.791 %)
+Perdues : 20, par phase : {'pas de panne': 20}
+Plages perdues : [(2981, 3000, 20)]
+Doublons : 0
+Lignes altérées : 47 {'l70k': 47}
+Lignes avec octet nul reçues : 0 / 19
+Prédécodeur, heure d'origine retrouvée : 9561 identiques, 0 différentes, 0 absentes
+
+Détection None s, file pleine None s, fin de panne 60.0 s, reconnexion None s (fenêtre effective 0 s, journal horodaté à la ms)
+Modèle : aucune perte attendue (pas de panne)
+  prévu 0, observé 0 (écart 0) sur 0 lignes écrites dans la fenêtre, dont 0 avant détection
+
+Écart heure SIEM - heure d'écriture, hors fenêtre : médiane 1.113 s, max 34.969 s (n=9561)
+Écart heure SIEM - heure d'écriture, dans la fenêtre : -
+Rattrapage après reconnexion : None s
+Alertes buffer : []
+Messages 'Large message size' : 45
+Horloge du poste par rapport au manager (chrony) : {'avant': None, 'apres': None}

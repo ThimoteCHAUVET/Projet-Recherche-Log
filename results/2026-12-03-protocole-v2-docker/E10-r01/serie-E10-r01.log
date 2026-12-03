@@ -1,0 +1,112 @@
+[13:53:20] début E10 S0 r1
+[13:53:20] == E10-S0-r01 : Témoin, sans panne
+[13:53:21] remise à zéro de l'agent (queue=1024 notify=20 reconnect=60 only-future-events=yes)
+2026/12/03 13:53:23 wazuh-syscheckd: INFO: (6678): No directory provided for syscheck to monitor.
+2026/12/03 13:53:23 wazuh-syscheckd: INFO: (6001): File integrity monitoring disabled.
+2026/12/03 13:53:23 rootcheck: INFO: Rootcheck disabled.
+[13:53:47] générateur lancé (pid 319, 20 lignes/s), 120 s de fonctionnement normal
+[13:55:47] panne : none pendant 0 s, action à mi-panne : none
+[13:55:47] fin de panne, 300 s de génération normale
+[14:00:47] attente de la remontée (calme de 120 s, au plus 1800 s)
+[14:03:04] 8384 lignes reçues pour E10-S0-r01
+résultats bruts dans /root/mesures/E10-S0-r01 (SHA256SUMS calculé, ne plus modifier ces fichiers)
+Essai E10-S0-r01 (S0) : Témoin, sans panne
+Panne none de 0 s, action none, file du logcollector 1024, notify 20 s, reconnexion 60 s, only-future-events yes
+
+Complétude : 8384 / 8384 lignes (100.0 %)
+Perdues : 0, par phase : {}
+Plages perdues : []
+Doublons : 0
+Lignes altérées : 42 {'l70k': 42}
+Lignes avec octet nul reçues : 0 / 17
+Prédécodeur, heure d'origine retrouvée : 8384 identiques, 0 différentes, 0 absentes
+
+Détection None s, file pleine None s, fin de panne 0.0 s, reconnexion None s (fenêtre effective 0 s, journal horodaté à la ms)
+Modèle : aucune perte attendue (pas de panne)
+  prévu 0, observé 0 (écart 0) sur 0 lignes écrites dans la fenêtre, dont 0 avant détection
+
+Écart heure SIEM - heure d'écriture, hors fenêtre : médiane 1.039 s, max 2.0 s (n=8384)
+Écart heure SIEM - heure d'écriture, dans la fenêtre : -
+Rattrapage après reconnexion : None s
+Alertes buffer : []
+Messages 'Large message size' : 42
+Horloge du poste par rapport au manager (chrony) : {'avant': None, 'apres': None}
+[14:03:05] fin E10 S0 r1 : OK
+[14:03:35] début E10 S1b r1
+[14:03:35] == E10-S1b-r01 : Arrêt du manager 60 s (au-dessus du seuil)
+[14:03:36] remise à zéro de l'agent (queue=1024 notify=20 reconnect=60 only-future-events=yes)
+2026/12/03 14:04:07 wazuh-syscheckd: INFO: (6678): No directory provided for syscheck to monitor.
+2026/12/03 14:04:07 wazuh-syscheckd: INFO: (6001): File integrity monitoring disabled.
+2026/12/03 14:04:07 rootcheck: INFO: Rootcheck disabled.
+[14:04:17] générateur lancé (pid 726, 20 lignes/s), 120 s de fonctionnement normal
+[14:06:17] panne : stop pendant 60 s, action à mi-panne : none
+2026/12/03 14:07:47 wazuh-analysisd: INFO: Rule tree threshold 'analysisd.rule_tree_memory_warning' set to 127105984 nodes: 25% of 15515 MiB of physical memory, 32 bytes per node.
+2026/12/03 14:07:47 wazuh-modulesd:router: INFO: Loaded router module.
+2026/12/03 14:07:47 wazuh-modulesd:content_manager: INFO: Loaded content_manager module.
+2026/12/03 14:07:47 wazuh-modulesd:inventory-harvester: INFO: Loaded Inventory harvester module.
+2026/12/03 14:07:49 wazuh-integratord: INFO: Remote integrations not configured. Clean exit.
+2026/12/03 14:07:51 rootcheck: INFO: Hidden process check: checking PIDs up to 32768 ('rootcheck.max_pid').
+2026/12/03 14:07:51 rootcheck: INFO: Hidden process check: PIDs from 32769 to 4194303 are not checked. Raise 'rootcheck.max_pid' up to 4194304 to check them.
+2026/12/03 14:07:55 wazuh-modulesd:router: INFO: Loaded router module.
+2026/12/03 14:07:55 wazuh-modulesd:content_manager: INFO: Loaded content_manager module.
+2026/12/03 14:07:55 wazuh-modulesd:inventory-harvester: INFO: Loaded Inventory harvester module.
+[14:07:58] fin de panne, 300 s de génération normale
+[14:12:58] attente de la remontée (calme de 120 s, au plus 1800 s)
+[14:15:15] 9427 lignes reçues pour E10-S1b-r01
+résultats bruts dans /root/mesures/E10-S1b-r01 (SHA256SUMS calculé, ne plus modifier ces fichiers)
+Essai E10-S1b-r01 (S1b) : Arrêt du manager 60 s (au-dessus du seuil)
+Panne stop de 60 s, action none, file du logcollector 1024, notify 20 s, reconnexion 60 s, only-future-events yes
+
+Complétude : 9427 / 10399 lignes (90.653 %)
+Perdues : 972, par phase : {'après détection': 972}
+Plages perdues : [(3407, 3749, 343), (3751, 4249, 499), (4251, 4380, 130)]
+Doublons : 0
+Lignes altérées : 48 {'l70k': 48}
+Lignes avec octet nul reçues : 0 / 21
+Prédécodeur, heure d'origine retrouvée : 9427 identiques, 0 différentes, 0 absentes
+
+Détection 0.2 s, file pleine 51.0 s, fin de panne 89.3 s, reconnexion 100.2 s (fenêtre effective 100.2 s, journal horodaté à la ms)
+Modèle : max(0, lignes écrites dans la fenêtre effective - Q)
+  prévu 977, observé 972 (écart -5) sur 2001 lignes écrites dans la fenêtre, dont 5 avant détection
+
+Écart heure SIEM - heure d'écriture, hors fenêtre : médiane 1.044 s, max 101.965 s (n=8398)
+Écart heure SIEM - heure d'écriture, dans la fenêtre : médiane 76.33 s, max 101.017 s (n=1029)
+Rattrapage après reconnexion : 2.9 s
+Alertes buffer : []
+Messages 'Large message size' : 52
+Horloge du poste par rapport au manager (chrony) : {'avant': None, 'apres': None}
+[14:15:16] fin E10 S1b r1 : OK
+[14:15:46] début E10 S2b r1
+[14:15:46] == E10-S2b-r01 : Réseau coupé 60 s
+[14:15:47] remise à zéro de l'agent (queue=1024 notify=20 reconnect=60 only-future-events=yes)
+2026/12/03 14:16:18 wazuh-syscheckd: INFO: (6678): No directory provided for syscheck to monitor.
+2026/12/03 14:16:18 wazuh-syscheckd: INFO: (6001): File integrity monitoring disabled.
+2026/12/03 14:16:18 rootcheck: INFO: Rootcheck disabled.
+[14:16:28] générateur lancé (pid 1126, 20 lignes/s), 120 s de fonctionnement normal
+[14:18:28] panne : drop pendant 60 s, action à mi-panne : none
+[14:19:28] fin de panne, 300 s de génération normale
+[14:24:28] attente de la remontée (calme de 120 s, au plus 1800 s)
+[14:26:45] 9021 lignes reçues pour E10-S2b-r01
+résultats bruts dans /root/mesures/E10-S2b-r01 (SHA256SUMS calculé, ne plus modifier ces fichiers)
+Essai E10-S2b-r01 (S2b) : Réseau coupé 60 s
+Panne drop de 60 s, action none, file du logcollector 1024, notify 20 s, reconnexion 60 s, only-future-events yes
+
+Complétude : 9021 / 9582 lignes (94.145 %)
+Perdues : 561, par phase : {'avant panne': 20, 'avant détection': 541}
+Plages perdues : [(2381, 2749, 369), (2751, 2942, 192)]
+Doublons : 0
+Lignes altérées : 45 {'l70k': 45}
+Lignes avec octet nul reçues : 0 / 19
+Prédécodeur, heure d'origine retrouvée : 9021 identiques, 0 différentes, 0 absentes
+
+Détection 61.8 s, file pleine None s, fin de panne 60.0 s, reconnexion 61.8 s (fenêtre effective 61.8 s, journal horodaté à la ms)
+Modèle : lignes envoyées avant la détection + max(0, lignes bloquées après la détection - Q)
+  prévu 1234, observé 541 (écart -693) sur 1234 lignes écrites dans la fenêtre, dont 1234 avant détection
+
+Écart heure SIEM - heure d'écriture, hors fenêtre : médiane 1.046 s, max 2.432 s (n=8328)
+Écart heure SIEM - heure d'écriture, dans la fenêtre : médiane 19.062 s, max 35.694 s (n=693)
+Rattrapage après reconnexion : 2.4 s
+Alertes buffer : []
+Messages 'Large message size' : 48
+Horloge du poste par rapport au manager (chrony) : {'avant': None, 'apres': None}
+[14:26:46] fin E10 S2b r1 : OK

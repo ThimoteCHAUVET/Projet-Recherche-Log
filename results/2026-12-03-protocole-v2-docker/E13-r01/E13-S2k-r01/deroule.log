@@ -1,0 +1,8 @@
+[16:25:08] == E13-S2k-r01 : Comme S2b, keep-alive court (notify 5 s, reconnexion 15 s)
+[16:25:08] remise à zéro de l'agent (queue=1024 notify=5 reconnect=15 only-future-events=yes)
+[16:25:50] générateur lancé (pid 1334, 20 lignes/s), 120 s de fonctionnement normal
+[16:27:50] panne : drop pendant 60 s, action à mi-panne : none
+[16:28:50] fin de panne, 300 s de génération normale
+gen: arrêt après 9601 lignes
+[16:33:50] attente de la remontée (calme de 120 s, au plus 1800 s)
+[16:36:07] 8952 lignes reçues pour E13-S2k-r01
