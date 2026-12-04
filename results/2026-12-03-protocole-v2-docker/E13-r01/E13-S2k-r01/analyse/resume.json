@@ -1,0 +1,123 @@
+{
+  "run": "E13-S2k-r01",
+  "scenario": "S2k",
+  "description": "Comme S2b, keep-alive court (notify 5 s, reconnexion 15 s)",
+  "panne": "drop",
+  "duree_s": 60,
+  "action": "none",
+  "queue_size": 1024,
+  "notify": 5,
+  "reconnect": 15,
+  "only_future_events": "yes",
+  "debit": 20.0,
+  "lignes_envoyees": 9601,
+  "lignes_de_file_envoyees": 9582,
+  "lignes_de_file_recues": 8952,
+  "completude_pct": 93.425,
+  "perdues": 630,
+  "perdues_par_phase": {
+    "avant panne": 20,
+    "avant détection": 261,
+    "après détection": 349
+  },
+  "plages_perdues": [
+    {
+      "de": 2381,
+      "a": 2661,
+      "n": 281,
+      "t_rel_debut_s": -1.0,
+      "t_rel_fin_s": 13.0
+    },
+    {
+      "de": 3711,
+      "a": 3749,
+      "n": 39,
+      "t_rel_debut_s": 65.5,
+      "t_rel_fin_s": 67.4
+    },
+    {
+      "de": 3751,
+      "a": 4060,
+      "n": 310,
+      "t_rel_debut_s": 67.5,
+      "t_rel_fin_s": 83.0
+    }
+  ],
+  "par_categorie": {
+    "acc": {
+      "envoyees": 768,
+      "recues": 718
+    },
+    "l2k": {
+      "envoyees": 125,
+      "recues": 117
+    },
+    "l70k": {
+      "envoyees": 48,
+      "recues": 44
+    },
+    "nul": {
+      "envoyees": 19,
+      "recues": 0
+    },
+    "std": {
+      "envoyees": 8641,
+      "recues": 8073
+    }
+  },
+  "lignes_nul": {
+    "envoyees": 19,
+    "recues": 0
+  },
+  "doublons": 0,
+  "alterees": 44,
+  "alterees_par_categorie": {
+    "l70k": 44
+  },
+  "non_reconnues": 0,
+  "predecodeur_timestamp": {
+    "identique": 8952,
+    "different": 0,
+    "absent": 0
+  },
+  "temps_rel_T0_s": {
+    "detection": 15.0,
+    "file_pleine": 67.0,
+    "fin_panne": 60.0,
+    "reconnexion": 83.7,
+    "fenetre_effective_s": 83.7
+  },
+  "modele": {
+    "formule": "lignes envoyées avant la détection + max(0, lignes bloquées après la détection - Q)",
+    "Q": 1024,
+    "lignes_fenetre": 1671,
+    "lignes_avant_detection": 300,
+    "prevision_pertes": 647,
+    "pertes_observees_fenetre": 610,
+    "ecart": -37
+  },
+  "ecart_horodatage_s": {
+    "hors_fenetre": {
+      "n": 7891,
+      "min": 0.045,
+      "mediane": 1.049,
+      "p95": 1.914,
+      "max": 3.473
+    },
+    "dans_fenetre": {
+      "n": 1061,
+      "min": 3.523,
+      "mediane": 46.475,
+      "p95": 69.388,
+      "max": 71.919
+    }
+  },
+  "rattrapage_s": 3.5,
+  "alertes_buffer": [],
+  "messages_large_message_size": 48,
+  "journal_agent_precis": true,
+  "horloge_poste_vs_manager_s": {
+    "avant": null,
+    "apres": null
+  }
+}

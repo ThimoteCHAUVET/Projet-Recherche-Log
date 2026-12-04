@@ -1,0 +1,21 @@
+run,scenario,phase,perdues
+E10-S1b-r01,S1b,après détection,972
+E10-S2b-r01,S2b,avant panne,20
+E10-S2b-r01,S2b,avant détection,541
+E11-S1a-r01,S1a,après détection,174
+E11-S1b-r01,S1b,après détection,972
+E11-S2b-r01,S2b,avant panne,20
+E11-S2b-r01,S2b,avant détection,539
+E11-S2q-r01,S2q,avant panne,20
+E11-S2q-r01,S2q,avant détection,540
+E13-S2k-r01,S2k,avant panne,20
+E13-S2k-r01,S2k,avant détection,261
+E13-S2k-r01,S2k,après détection,349
+E13-S3c-r01,S3c,après action,175
+E13-S3t-r01,S3t,après détection,27
+E13-S3t0-r01,S3t0,pas de panne,20
+E13-S6-r01,S6,avant panne,20
+E13-S6-r01,S6,avant détection,5
+E13-S6-r01,S6,après détection,694
+E13-S6-r01,S6,après action,24
+E13-S6-r01,S6,après reconnexion,41

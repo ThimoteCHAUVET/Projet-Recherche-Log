@@ -1,0 +1,1 @@
+/root/banc/essai.sh: line 55: chronyc: command not found

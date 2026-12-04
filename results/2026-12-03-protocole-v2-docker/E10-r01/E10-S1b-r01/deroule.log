@@ -1,0 +1,8 @@
+[14:03:35] == E10-S1b-r01 : Arrêt du manager 60 s (au-dessus du seuil)
+[14:03:36] remise à zéro de l'agent (queue=1024 notify=20 reconnect=60 only-future-events=yes)
+[14:04:17] générateur lancé (pid 726, 20 lignes/s), 120 s de fonctionnement normal
+[14:06:17] panne : stop pendant 60 s, action à mi-panne : none
+[14:07:58] fin de panne, 300 s de génération normale
+gen: arrêt après 10420 lignes
+[14:12:58] attente de la remontée (calme de 120 s, au plus 1800 s)
+[14:15:15] 9427 lignes reçues pour E10-S1b-r01

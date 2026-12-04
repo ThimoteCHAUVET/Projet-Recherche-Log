@@ -1,0 +1,11 @@
+table inet banc {
+	chain out {
+		type filter hook output priority filter; policy accept;
+		ip daddr 10.10.10.10 tcp dport 1514 drop
+	}
+
+	chain in {
+		type filter hook input priority filter; policy accept;
+		ip saddr 10.10.10.10 tcp sport 1514 drop
+	}
+}

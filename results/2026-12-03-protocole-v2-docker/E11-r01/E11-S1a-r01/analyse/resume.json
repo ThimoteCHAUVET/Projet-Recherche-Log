@@ -1,0 +1,107 @@
+{
+  "run": "E11-S1a-r01",
+  "scenario": "S1a",
+  "description": "Arrêt du manager 15 s (sous le seuil de la file)",
+  "panne": "stop",
+  "duree_s": 15,
+  "action": "none",
+  "queue_size": 1024,
+  "notify": 20,
+  "reconnect": 60,
+  "only_future_events": "yes",
+  "debit": 20.0,
+  "lignes_envoyees": 9555,
+  "lignes_de_file_envoyees": 9536,
+  "lignes_de_file_recues": 9362,
+  "completude_pct": 98.175,
+  "perdues": 174,
+  "perdues_par_phase": {
+    "après détection": 174
+  },
+  "plages_perdues": [
+    {
+      "de": 3407,
+      "a": 3580,
+      "n": 174,
+      "t_rel_debut_s": 50.3,
+      "t_rel_fin_s": 59.0
+    }
+  ],
+  "par_categorie": {
+    "acc": {
+      "envoyees": 764,
+      "recues": 749
+    },
+    "l2k": {
+      "envoyees": 125,
+      "recues": 122
+    },
+    "l70k": {
+      "envoyees": 47,
+      "recues": 47
+    },
+    "nul": {
+      "envoyees": 19,
+      "recues": 0
+    },
+    "std": {
+      "envoyees": 8600,
+      "recues": 8444
+    }
+  },
+  "lignes_nul": {
+    "envoyees": 19,
+    "recues": 0
+  },
+  "doublons": 0,
+  "alterees": 47,
+  "alterees_par_categorie": {
+    "l70k": 47
+  },
+  "non_reconnues": 0,
+  "predecodeur_timestamp": {
+    "identique": 9362,
+    "different": 0,
+    "absent": 0
+  },
+  "temps_rel_T0_s": {
+    "detection": 0.2,
+    "file_pleine": 51.0,
+    "fin_panne": 44.4,
+    "reconnexion": 60.2,
+    "fenetre_effective_s": 60.2
+  },
+  "modele": {
+    "formule": "max(0, lignes écrites dans la fenêtre effective - Q)",
+    "Q": 1024,
+    "lignes_fenetre": 1203,
+    "lignes_avant_detection": 5,
+    "prevision_pertes": 179,
+    "pertes_observees_fenetre": 174,
+    "ecart": -5
+  },
+  "ecart_horodatage_s": {
+    "hors_fenetre": {
+      "n": 8333,
+      "min": 0.051,
+      "mediane": 1.052,
+      "p95": 1.917,
+      "max": 61.974
+    },
+    "dans_fenetre": {
+      "n": 1029,
+      "min": 2.95,
+      "mediane": 36.339,
+      "p95": 58.574,
+      "max": 61.026
+    }
+  },
+  "rattrapage_s": 2.9,
+  "alertes_buffer": [],
+  "messages_large_message_size": 47,
+  "journal_agent_precis": true,
+  "horloge_poste_vs_manager_s": {
+    "avant": null,
+    "apres": null
+  }
+}

@@ -1,0 +1,21 @@
+Essai E13-S6-r01 (S6) : Arrêt 15 s + redémarrage de l'agent à mi-panne
+Panne stop de 15 s, action restart-agent, file du logcollector 1024, notify 20 s, reconnexion 60 s, only-future-events no
+
+Complétude : 9453 / 10237 lignes (92.342 %)
+Perdues : 784, par phase : {'avant panne': 20, 'avant détection': 5, 'après détection': 694, 'après action': 24, 'après reconnexion': 41}
+Plages perdues : [(2381, 2749, 369), (2751, 3100, 350), (4127, 4191, 65)]
+Doublons : 0
+Lignes altérées : 47 {'l70k': 47}
+Lignes avec octet nul reçues : 0 / 21
+Prédécodeur, heure d'origine retrouvée : 9453 identiques, 0 différentes, 0 absentes
+
+Détection 0.2 s, file pleine 87.5 s, fin de panne 81.5 s, reconnexion 87.5 s (fenêtre effective 87.5 s, journal horodaté à la ms)
+Modèle : max(0, lignes écrites dans la fenêtre effective - Q)
+  prévu 723, observé 723 (écart 0) sur 1747 lignes écrites dans la fenêtre, dont 5 avant détection
+
+Écart heure SIEM - heure d'écriture, hors fenêtre : médiane 1.041 s, max 4.076 s (n=8429)
+Écart heure SIEM - heure d'écriture, dans la fenêtre : médiane 31.935 s, max 56.5 s (n=1024)
+Rattrapage après reconnexion : 6.1 s
+Alertes buffer : []
+Messages 'Large message size' : 48
+Horloge du poste par rapport au manager (chrony) : {'avant': None, 'apres': None}

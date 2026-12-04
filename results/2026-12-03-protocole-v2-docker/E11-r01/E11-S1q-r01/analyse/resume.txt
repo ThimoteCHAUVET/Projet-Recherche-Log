@@ -1,0 +1,21 @@
+Essai E11-S1q-r01 (S1q) : Comme S1b, file du logcollector à 220000
+Panne stop de 60 s, action none, file du logcollector 220000, notify 20 s, reconnexion 60 s, only-future-events yes
+
+Complétude : 10417 / 10417 lignes (100.0 %)
+Perdues : 0, par phase : {}
+Plages perdues : []
+Doublons : 0
+Lignes altérées : 52 {'l70k': 52}
+Lignes avec octet nul reçues : 0 / 21
+Prédécodeur, heure d'origine retrouvée : 10417 identiques, 0 différentes, 0 absentes
+
+Détection 0.3 s, file pleine None s, fin de panne 89.4 s, reconnexion 100.3 s (fenêtre effective 100.3 s, journal horodaté à la ms)
+Modèle : max(0, lignes écrites dans la fenêtre effective - Q)
+  prévu 0, observé 0 (écart 0) sur 2002 lignes écrites dans la fenêtre, dont 6 avant détection
+
+Écart heure SIEM - heure d'écriture, hors fenêtre : médiane 1.051 s, max 102.001 s (n=8415)
+Écart heure SIEM - heure d'écriture, dans la fenêtre : médiane 52.952 s, max 101.005 s (n=2002)
+Rattrapage après reconnexion : 4.9 s
+Alertes buffer : []
+Messages 'Large message size' : 52
+Horloge du poste par rapport au manager (chrony) : {'avant': None, 'apres': None}

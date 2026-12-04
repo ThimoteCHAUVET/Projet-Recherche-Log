@@ -1,0 +1,8 @@
+[15:25:12] == E11-S2q-r01 : Comme S2b, file du logcollector à 220000
+[15:25:13] remise à zéro de l'agent (queue=220000 notify=20 reconnect=60 only-future-events=yes)
+[15:25:54] générateur lancé (pid 2315, 20 lignes/s), 120 s de fonctionnement normal
+[15:27:54] panne : drop pendant 60 s, action à mi-panne : none
+[15:28:54] fin de panne, 300 s de génération normale
+gen: arrêt après 9601 lignes
+[15:33:54] attente de la remontée (calme de 120 s, au plus 1800 s)
+[15:36:11] 9022 lignes reçues pour E11-S2q-r01

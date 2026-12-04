@@ -1,0 +1,302 @@
+[14:28:44] début E11 S1q r1
+[14:28:44] == E11-S1q-r01 : Comme S1b, file du logcollector à 220000
+[14:28:45] remise à zéro de l'agent (queue=220000 notify=20 reconnect=60 only-future-events=yes)
+2026/12/03 14:28:47 wazuh-syscheckd: INFO: (6678): No directory provided for syscheck to monitor.
+2026/12/03 14:28:47 wazuh-syscheckd: INFO: (6001): File integrity monitoring disabled.
+2026/12/03 14:28:47 rootcheck: INFO: Rootcheck disabled.
+[14:29:11] générateur lancé (pid 319, 20 lignes/s), 120 s de fonctionnement normal
+[14:31:11] panne : stop pendant 60 s, action à mi-panne : none
+2026/12/03 14:32:41 wazuh-analysisd: INFO: Rule tree threshold 'analysisd.rule_tree_memory_warning' set to 127105984 nodes: 25% of 15515 MiB of physical memory, 32 bytes per node.
+2026/12/03 14:32:41 wazuh-modulesd:router: INFO: Loaded router module.
+2026/12/03 14:32:41 wazuh-modulesd:content_manager: INFO: Loaded content_manager module.
+2026/12/03 14:32:41 wazuh-modulesd:inventory-harvester: INFO: Loaded Inventory harvester module.
+2026/12/03 14:32:42 wazuh-integratord: INFO: Remote integrations not configured. Clean exit.
+2026/12/03 14:32:46 rootcheck: INFO: Hidden process check: checking PIDs up to 32768 ('rootcheck.max_pid').
+2026/12/03 14:32:46 rootcheck: INFO: Hidden process check: PIDs from 32769 to 4194303 are not checked. Raise 'rootcheck.max_pid' up to 4194304 to check them.
+2026/12/03 14:32:50 wazuh-modulesd:router: INFO: Loaded router module.
+2026/12/03 14:32:50 wazuh-modulesd:content_manager: INFO: Loaded content_manager module.
+2026/12/03 14:32:50 wazuh-modulesd:inventory-harvester: INFO: Loaded Inventory harvester module.
+[14:32:53] fin de panne, 300 s de génération normale
+[14:37:53] attente de la remontée (calme de 120 s, au plus 1800 s)
+[14:40:10] 10417 lignes reçues pour E11-S1q-r01
+résultats bruts dans /root/mesures/E11-S1q-r01 (SHA256SUMS calculé, ne plus modifier ces fichiers)
+Essai E11-S1q-r01 (S1q) : Comme S1b, file du logcollector à 220000
+Panne stop de 60 s, action none, file du logcollector 220000, notify 20 s, reconnexion 60 s, only-future-events yes
+
+Complétude : 10417 / 10417 lignes (100.0 %)
+Perdues : 0, par phase : {}
+Plages perdues : []
+Doublons : 0
+Lignes altérées : 52 {'l70k': 52}
+Lignes avec octet nul reçues : 0 / 21
+Prédécodeur, heure d'origine retrouvée : 10417 identiques, 0 différentes, 0 absentes
+
+Détection 0.3 s, file pleine None s, fin de panne 89.4 s, reconnexion 100.3 s (fenêtre effective 100.3 s, journal horodaté à la ms)
+Modèle : max(0, lignes écrites dans la fenêtre effective - Q)
+  prévu 0, observé 0 (écart 0) sur 2002 lignes écrites dans la fenêtre, dont 6 avant détection
+
+Écart heure SIEM - heure d'écriture, hors fenêtre : médiane 1.051 s, max 102.001 s (n=8415)
+Écart heure SIEM - heure d'écriture, dans la fenêtre : médiane 52.952 s, max 101.005 s (n=2002)
+Rattrapage après reconnexion : 4.9 s
+Alertes buffer : []
+Messages 'Large message size' : 52
+Horloge du poste par rapport au manager (chrony) : {'avant': None, 'apres': None}
+[14:40:11] fin E11 S1q r1 : OK
+[14:40:41] début E11 S4 r1
+[14:40:41] == E11-S4-r01 : wazuh-analysisd suspendu 60 s, port 1514 ouvert
+[14:40:42] remise à zéro de l'agent (queue=1024 notify=20 reconnect=60 only-future-events=yes)
+2026/12/03 14:41:13 wazuh-syscheckd: INFO: (6678): No directory provided for syscheck to monitor.
+2026/12/03 14:41:13 wazuh-syscheckd: INFO: (6001): File integrity monitoring disabled.
+2026/12/03 14:41:13 rootcheck: INFO: Rootcheck disabled.
+[14:41:23] générateur lancé (pid 718, 20 lignes/s), 120 s de fonctionnement normal
+[14:43:23] panne : sigstop pendant 60 s, action à mi-panne : none
+[14:44:23] fin de panne, 300 s de génération normale
+[14:49:23] attente de la remontée (calme de 120 s, au plus 1800 s)
+[14:51:40] 9590 lignes reçues pour E11-S4-r01
+résultats bruts dans /root/mesures/E11-S4-r01 (SHA256SUMS calculé, ne plus modifier ces fichiers)
+Essai E11-S4-r01 (S4) : wazuh-analysisd suspendu 60 s, port 1514 ouvert
+Panne sigstop de 60 s, action none, file du logcollector 1024, notify 20 s, reconnexion 60 s, only-future-events yes
+
+Complétude : 9590 / 9590 lignes (100.0 %)
+Perdues : 0, par phase : {}
+Plages perdues : []
+Doublons : 0
+Lignes altérées : 48 {'l70k': 48}
+Lignes avec octet nul reçues : 0 / 19
+Prédécodeur, heure d'origine retrouvée : 9590 identiques, 0 différentes, 0 absentes
+
+Détection 50.0 s, file pleine None s, fin de panne 60.2 s, reconnexion 60.5 s (fenêtre effective 60.5 s, journal horodaté à la ms)
+Modèle : H2 : toutes les lignes écrites pendant la suspension, perdues sans alerte
+  prévu 1202, observé 0 (écart -1202) sur 1207 lignes écrites dans la fenêtre, dont 998 avant détection
+
+Écart heure SIEM - heure d'écriture, hors fenêtre : médiane 1.042 s, max 61.403 s (n=8383)
+Écart heure SIEM - heure d'écriture, dans la fenêtre : médiane 30.222 s, max 60.404 s (n=1207)
+Rattrapage après reconnexion : 1.0 s
+Alertes buffer : []
+Messages 'Large message size' : 48
+Horloge du poste par rapport au manager (chrony) : {'avant': None, 'apres': None}
+[14:51:41] fin E11 S4 r1 : OK
+[14:52:11] début E11 S0 r1
+[14:52:11] == E11-S0-r01 : Témoin, sans panne
+[14:52:12] remise à zéro de l'agent (queue=1024 notify=20 reconnect=60 only-future-events=yes)
+2026/12/03 14:52:43 wazuh-syscheckd: INFO: (6678): No directory provided for syscheck to monitor.
+2026/12/03 14:52:43 wazuh-syscheckd: INFO: (6001): File integrity monitoring disabled.
+2026/12/03 14:52:43 rootcheck: INFO: Rootcheck disabled.
+[14:52:53] générateur lancé (pid 1125, 20 lignes/s), 120 s de fonctionnement normal
+[14:54:53] panne : none pendant 0 s, action à mi-panne : none
+[14:54:53] fin de panne, 300 s de génération normale
+[14:59:53] attente de la remontée (calme de 120 s, au plus 1800 s)
+[15:02:10] 8383 lignes reçues pour E11-S0-r01
+résultats bruts dans /root/mesures/E11-S0-r01 (SHA256SUMS calculé, ne plus modifier ces fichiers)
+Essai E11-S0-r01 (S0) : Témoin, sans panne
+Panne none de 0 s, action none, file du logcollector 1024, notify 20 s, reconnexion 60 s, only-future-events yes
+
+Complétude : 8383 / 8383 lignes (100.0 %)
+Perdues : 0, par phase : {}
+Plages perdues : []
+Doublons : 0
+Lignes altérées : 42 {'l70k': 42}
+Lignes avec octet nul reçues : 0 / 17
+Prédécodeur, heure d'origine retrouvée : 8383 identiques, 0 différentes, 0 absentes
+
+Détection None s, file pleine None s, fin de panne 0.0 s, reconnexion None s (fenêtre effective 0 s, journal horodaté à la ms)
+Modèle : aucune perte attendue (pas de panne)
+  prévu 0, observé 0 (écart 0) sur 0 lignes écrites dans la fenêtre, dont 0 avant détection
+
+Écart heure SIEM - heure d'écriture, hors fenêtre : médiane 1.049 s, max 1.994 s (n=8383)
+Écart heure SIEM - heure d'écriture, dans la fenêtre : -
+Rattrapage après reconnexion : None s
+Alertes buffer : []
+Messages 'Large message size' : 42
+Horloge du poste par rapport au manager (chrony) : {'avant': None, 'apres': None}
+[15:02:11] fin E11 S0 r1 : OK
+[15:02:41] début E11 S2a r1
+[15:02:41] == E11-S2a-r01 : Réseau coupé 30 s (fin avant la détection attendue)
+[15:02:42] remise à zéro de l'agent (queue=1024 notify=20 reconnect=60 only-future-events=yes)
+2026/12/03 15:03:13 wazuh-syscheckd: INFO: (6678): No directory provided for syscheck to monitor.
+2026/12/03 15:03:13 wazuh-syscheckd: INFO: (6001): File integrity monitoring disabled.
+2026/12/03 15:03:13 rootcheck: INFO: Rootcheck disabled.
+[15:03:23] générateur lancé (pid 1510, 20 lignes/s), 120 s de fonctionnement normal
+[15:05:23] panne : drop pendant 30 s, action à mi-panne : none
+[15:05:54] fin de panne, 300 s de génération normale
+[15:10:54] attente de la remontée (calme de 120 s, au plus 1800 s)
+[15:13:10] 8983 lignes reçues pour E11-S2a-r01
+résultats bruts dans /root/mesures/E11-S2a-r01 (SHA256SUMS calculé, ne plus modifier ces fichiers)
+Essai E11-S2a-r01 (S2a) : Réseau coupé 30 s (fin avant la détection attendue)
+Panne drop de 30 s, action none, file du logcollector 1024, notify 20 s, reconnexion 60 s, only-future-events yes
+
+Complétude : 8983 / 8983 lignes (100.0 %)
+Perdues : 0, par phase : {}
+Plages perdues : []
+Doublons : 0
+Lignes altérées : 45 {'l70k': 45}
+Lignes avec octet nul reçues : 0 / 18
+Prédécodeur, heure d'origine retrouvée : 8983 identiques, 0 différentes, 0 absentes
+
+Détection 55.2 s, file pleine None s, fin de panne 30.0 s, reconnexion 55.2 s (fenêtre effective 55.2 s, journal horodaté à la ms)
+Modèle : lignes envoyées avant la détection + max(0, lignes bloquées après la détection - Q)
+  prévu 1102, observé 0 (écart -1102) sur 1103 lignes écrites dans la fenêtre, dont 1102 avant détection
+
+Écart heure SIEM - heure d'écriture, hors fenêtre : médiane 1.057 s, max 56.187 s (n=7880)
+Écart heure SIEM - heure d'écriture, dans la fenêtre : médiane 30.412 s, max 55.188 s (n=1103)
+Rattrapage après reconnexion : 6.2 s
+Alertes buffer : []
+Messages 'Large message size' : 45
+Horloge du poste par rapport au manager (chrony) : {'avant': None, 'apres': None}
+[15:13:12] fin E11 S2a r1 : OK
+[15:13:42] début E11 S2b r1
+[15:13:42] == E11-S2b-r01 : Réseau coupé 60 s
+[15:13:42] remise à zéro de l'agent (queue=1024 notify=20 reconnect=60 only-future-events=yes)
+2026/12/03 15:14:14 wazuh-syscheckd: INFO: (6678): No directory provided for syscheck to monitor.
+2026/12/03 15:14:14 wazuh-syscheckd: INFO: (6001): File integrity monitoring disabled.
+2026/12/03 15:14:14 rootcheck: INFO: Rootcheck disabled.
+[15:14:24] générateur lancé (pid 1914, 20 lignes/s), 120 s de fonctionnement normal
+[15:16:24] panne : drop pendant 60 s, action à mi-panne : none
+[15:17:24] fin de panne, 300 s de génération normale
+[15:22:24] attente de la remontée (calme de 120 s, au plus 1800 s)
+[15:24:41] 9023 lignes reçues pour E11-S2b-r01
+résultats bruts dans /root/mesures/E11-S2b-r01 (SHA256SUMS calculé, ne plus modifier ces fichiers)
+Essai E11-S2b-r01 (S2b) : Réseau coupé 60 s
+Panne drop de 60 s, action none, file du logcollector 1024, notify 20 s, reconnexion 60 s, only-future-events yes
+
+Complétude : 9023 / 9582 lignes (94.166 %)
+Perdues : 559, par phase : {'avant panne': 20, 'avant détection': 539}
+Plages perdues : [(2381, 2749, 369), (2751, 2940, 190)]
+Doublons : 0
+Lignes altérées : 45 {'l70k': 45}
+Lignes avec octet nul reçues : 0 / 19
+Prédécodeur, heure d'origine retrouvée : 9023 identiques, 0 différentes, 0 absentes
+
+Détection 59.6 s, file pleine None s, fin de panne 60.0 s, reconnexion 60.6 s (fenêtre effective 60.6 s, journal horodaté à la ms)
+Modèle : lignes envoyées avant la détection + max(0, lignes bloquées après la détection - Q)
+  prévu 1190, observé 539 (écart -651) sur 1211 lignes écrites dans la fenêtre, dont 1190 avant détection
+
+Écart heure SIEM - heure d'écriture, hors fenêtre : médiane 1.045 s, max 1.995 s (n=8351)
+Écart heure SIEM - heure d'écriture, dans la fenêtre : médiane 17.481 s, max 33.605 s (n=672)
+Rattrapage après reconnexion : 1.4 s
+Alertes buffer : []
+Messages 'Large message size' : 48
+Horloge du poste par rapport au manager (chrony) : {'avant': None, 'apres': None}
+[15:24:42] fin E11 S2b r1 : OK
+[15:25:12] début E11 S2q r1
+[15:25:12] == E11-S2q-r01 : Comme S2b, file du logcollector à 220000
+[15:25:13] remise à zéro de l'agent (queue=220000 notify=20 reconnect=60 only-future-events=yes)
+2026/12/03 15:25:44 wazuh-syscheckd: INFO: (6678): No directory provided for syscheck to monitor.
+2026/12/03 15:25:44 wazuh-syscheckd: INFO: (6001): File integrity monitoring disabled.
+2026/12/03 15:25:44 rootcheck: INFO: Rootcheck disabled.
+[15:25:54] générateur lancé (pid 2315, 20 lignes/s), 120 s de fonctionnement normal
+[15:27:54] panne : drop pendant 60 s, action à mi-panne : none
+[15:28:54] fin de panne, 300 s de génération normale
+[15:33:54] attente de la remontée (calme de 120 s, au plus 1800 s)
+[15:36:11] 9022 lignes reçues pour E11-S2q-r01
+résultats bruts dans /root/mesures/E11-S2q-r01 (SHA256SUMS calculé, ne plus modifier ces fichiers)
+Essai E11-S2q-r01 (S2q) : Comme S2b, file du logcollector à 220000
+Panne drop de 60 s, action none, file du logcollector 220000, notify 20 s, reconnexion 60 s, only-future-events yes
+
+Complétude : 9022 / 9582 lignes (94.156 %)
+Perdues : 560, par phase : {'avant panne': 20, 'avant détection': 540}
+Plages perdues : [(2381, 2749, 369), (2751, 2941, 191)]
+Doublons : 0
+Lignes altérées : 45 {'l70k': 45}
+Lignes avec octet nul reçues : 0 / 19
+Prédécodeur, heure d'origine retrouvée : 9022 identiques, 0 différentes, 0 absentes
+
+Détection 59.7 s, file pleine None s, fin de panne 60.0 s, reconnexion 60.7 s (fenêtre effective 60.7 s, journal horodaté à la ms)
+Modèle : lignes envoyées avant la détection + max(0, lignes bloquées après la détection - Q)
+  prévu 1192, observé 540 (écart -652) sur 1212 lignes écrites dans la fenêtre, dont 1192 avant détection
+
+Écart heure SIEM - heure d'écriture, hors fenêtre : médiane 1.059 s, max 6.378 s (n=8350)
+Écart heure SIEM - heure d'écriture, dans la fenêtre : médiane 22.498 s, max 38.626 s (n=672)
+Rattrapage après reconnexion : 6.4 s
+Alertes buffer : []
+Messages 'Large message size' : 48
+Horloge du poste par rapport au manager (chrony) : {'avant': None, 'apres': None}
+[15:36:12] fin E11 S2q r1 : OK
+[15:36:42] début E11 S1a r1
+[15:36:42] == E11-S1a-r01 : Arrêt du manager 15 s (sous le seuil de la file)
+[15:36:43] remise à zéro de l'agent (queue=1024 notify=20 reconnect=60 only-future-events=yes)
+2026/12/03 15:37:14 wazuh-syscheckd: INFO: (6678): No directory provided for syscheck to monitor.
+2026/12/03 15:37:14 wazuh-syscheckd: INFO: (6001): File integrity monitoring disabled.
+2026/12/03 15:37:14 rootcheck: INFO: Rootcheck disabled.
+[15:37:24] générateur lancé (pid 2707, 20 lignes/s), 120 s de fonctionnement normal
+[15:39:24] panne : stop pendant 15 s, action à mi-panne : none
+2026/12/03 15:40:09 wazuh-analysisd: INFO: Rule tree threshold 'analysisd.rule_tree_memory_warning' set to 127105984 nodes: 25% of 15515 MiB of physical memory, 32 bytes per node.
+2026/12/03 15:40:09 wazuh-modulesd:router: INFO: Loaded router module.
+2026/12/03 15:40:09 wazuh-modulesd:content_manager: INFO: Loaded content_manager module.
+2026/12/03 15:40:09 wazuh-modulesd:inventory-harvester: INFO: Loaded Inventory harvester module.
+2026/12/03 15:40:10 wazuh-integratord: INFO: Remote integrations not configured. Clean exit.
+2026/12/03 15:40:14 rootcheck: INFO: Hidden process check: checking PIDs up to 32768 ('rootcheck.max_pid').
+2026/12/03 15:40:14 rootcheck: INFO: Hidden process check: PIDs from 32769 to 4194303 are not checked. Raise 'rootcheck.max_pid' up to 4194304 to check them.
+2026/12/03 15:40:19 wazuh-modulesd:router: INFO: Loaded router module.
+2026/12/03 15:40:19 wazuh-modulesd:content_manager: INFO: Loaded content_manager module.
+2026/12/03 15:40:19 wazuh-modulesd:inventory-harvester: INFO: Loaded Inventory harvester module.
+[15:40:22] fin de panne, 300 s de génération normale
+[15:45:22] attente de la remontée (calme de 120 s, au plus 1800 s)
+[15:47:39] 9362 lignes reçues pour E11-S1a-r01
+résultats bruts dans /root/mesures/E11-S1a-r01 (SHA256SUMS calculé, ne plus modifier ces fichiers)
+Essai E11-S1a-r01 (S1a) : Arrêt du manager 15 s (sous le seuil de la file)
+Panne stop de 15 s, action none, file du logcollector 1024, notify 20 s, reconnexion 60 s, only-future-events yes
+
+Complétude : 9362 / 9536 lignes (98.175 %)
+Perdues : 174, par phase : {'après détection': 174}
+Plages perdues : [(3407, 3580, 174)]
+Doublons : 0
+Lignes altérées : 47 {'l70k': 47}
+Lignes avec octet nul reçues : 0 / 19
+Prédécodeur, heure d'origine retrouvée : 9362 identiques, 0 différentes, 0 absentes
+
+Détection 0.2 s, file pleine 51.0 s, fin de panne 44.4 s, reconnexion 60.2 s (fenêtre effective 60.2 s, journal horodaté à la ms)
+Modèle : max(0, lignes écrites dans la fenêtre effective - Q)
+  prévu 179, observé 174 (écart -5) sur 1203 lignes écrites dans la fenêtre, dont 5 avant détection
+
+Écart heure SIEM - heure d'écriture, hors fenêtre : médiane 1.052 s, max 61.974 s (n=8333)
+Écart heure SIEM - heure d'écriture, dans la fenêtre : médiane 36.339 s, max 61.026 s (n=1029)
+Rattrapage après reconnexion : 2.9 s
+Alertes buffer : []
+Messages 'Large message size' : 47
+Horloge du poste par rapport au manager (chrony) : {'avant': None, 'apres': None}
+[15:47:40] fin E11 S1a r1 : OK
+[15:48:10] début E11 S1b r1
+[15:48:10] == E11-S1b-r01 : Arrêt du manager 60 s (au-dessus du seuil)
+[15:48:11] remise à zéro de l'agent (queue=1024 notify=20 reconnect=60 only-future-events=yes)
+2026/12/03 15:48:42 wazuh-syscheckd: INFO: (6678): No directory provided for syscheck to monitor.
+2026/12/03 15:48:42 wazuh-syscheckd: INFO: (6001): File integrity monitoring disabled.
+2026/12/03 15:48:42 rootcheck: INFO: Rootcheck disabled.
+[15:48:52] générateur lancé (pid 3100, 20 lignes/s), 120 s de fonctionnement normal
+[15:50:52] panne : stop pendant 60 s, action à mi-panne : none
+2026/12/03 15:52:22 wazuh-analysisd: INFO: Rule tree threshold 'analysisd.rule_tree_memory_warning' set to 127105984 nodes: 25% of 15515 MiB of physical memory, 32 bytes per node.
+2026/12/03 15:52:22 wazuh-modulesd:router: INFO: Loaded router module.
+2026/12/03 15:52:22 wazuh-modulesd:content_manager: INFO: Loaded content_manager module.
+2026/12/03 15:52:22 wazuh-modulesd:inventory-harvester: INFO: Loaded Inventory harvester module.
+2026/12/03 15:52:23 wazuh-integratord: INFO: Remote integrations not configured. Clean exit.
+2026/12/03 15:52:27 rootcheck: INFO: Hidden process check: checking PIDs up to 32768 ('rootcheck.max_pid').
+2026/12/03 15:52:27 rootcheck: INFO: Hidden process check: PIDs from 32769 to 4194303 are not checked. Raise 'rootcheck.max_pid' up to 4194304 to check them.
+2026/12/03 15:52:32 wazuh-modulesd:router: INFO: Loaded router module.
+2026/12/03 15:52:32 wazuh-modulesd:content_manager: INFO: Loaded content_manager module.
+2026/12/03 15:52:32 wazuh-modulesd:inventory-harvester: INFO: Loaded Inventory harvester module.
+[15:52:35] fin de panne, 300 s de génération normale
+[15:57:35] attente de la remontée (calme de 120 s, au plus 1800 s)
+[15:59:52] 9463 lignes reçues pour E11-S1b-r01
+résultats bruts dans /root/mesures/E11-S1b-r01 (SHA256SUMS calculé, ne plus modifier ces fichiers)
+Essai E11-S1b-r01 (S1b) : Arrêt du manager 60 s (au-dessus du seuil)
+Panne stop de 60 s, action none, file du logcollector 1024, notify 20 s, reconnexion 60 s, only-future-events yes
+
+Complétude : 9463 / 10435 lignes (90.685 %)
+Perdues : 972, par phase : {'après détection': 972}
+Plages perdues : [(3407, 3749, 343), (3751, 4249, 499), (4251, 4380, 130)]
+Doublons : 0
+Lignes altérées : 48 {'l70k': 48}
+Lignes avec octet nul reçues : 0 / 21
+Prédécodeur, heure d'origine retrouvée : 9463 identiques, 0 différentes, 0 absentes
+
+Détection 0.2 s, file pleine 51.0 s, fin de panne 89.4 s, reconnexion 100.2 s (fenêtre effective 100.2 s, journal horodaté à la ms)
+Modèle : max(0, lignes écrites dans la fenêtre effective - Q)
+  prévu 977, observé 972 (écart -5) sur 2001 lignes écrites dans la fenêtre, dont 5 avant détection
+
+Écart heure SIEM - heure d'écriture, hors fenêtre : médiane 1.044 s, max 101.966 s (n=8434)
+Écart heure SIEM - heure d'écriture, dans la fenêtre : médiane 76.33 s, max 101.018 s (n=1029)
+Rattrapage après reconnexion : 2.9 s
+Alertes buffer : []
+Messages 'Large message size' : 52
+Horloge du poste par rapport au manager (chrony) : {'avant': None, 'apres': None}
+[15:59:53] fin E11 S1b r1 : OK

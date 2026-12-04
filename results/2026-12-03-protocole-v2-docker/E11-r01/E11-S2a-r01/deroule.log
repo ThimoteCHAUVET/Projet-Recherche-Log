@@ -1,0 +1,8 @@
+[15:02:41] == E11-S2a-r01 : Réseau coupé 30 s (fin avant la détection attendue)
+[15:02:42] remise à zéro de l'agent (queue=1024 notify=20 reconnect=60 only-future-events=yes)
+[15:03:23] générateur lancé (pid 1510, 20 lignes/s), 120 s de fonctionnement normal
+[15:05:23] panne : drop pendant 30 s, action à mi-panne : none
+[15:05:54] fin de panne, 300 s de génération normale
+gen: arrêt après 9001 lignes
+[15:10:54] attente de la remontée (calme de 120 s, au plus 1800 s)
+[15:13:10] 8983 lignes reçues pour E11-S2a-r01

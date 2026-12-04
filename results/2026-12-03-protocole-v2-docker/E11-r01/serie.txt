@@ -1,0 +1,16 @@
+[14:28:44] début E11 S1q r1
+[14:40:11] fin E11 S1q r1 : OK
+[14:40:41] début E11 S4 r1
+[14:51:41] fin E11 S4 r1 : OK
+[14:52:11] début E11 S0 r1
+[15:02:11] fin E11 S0 r1 : OK
+[15:02:41] début E11 S2a r1
+[15:13:12] fin E11 S2a r1 : OK
+[15:13:42] début E11 S2b r1
+[15:24:42] fin E11 S2b r1 : OK
+[15:25:12] début E11 S2q r1
+[15:36:12] fin E11 S2q r1 : OK
+[15:36:42] début E11 S1a r1
+[15:47:40] fin E11 S1a r1 : OK
+[15:48:10] début E11 S1b r1
+[15:59:53] fin E11 S1b r1 : OK

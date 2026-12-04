@@ -1,0 +1,36 @@
+== poste
+poste-01
+2026-12-03T16:01:53.330917217Z
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+VERSION="24.04.5 LTS (Noble Numbat)"
+VERSION_CODENAME=noble
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://www.ubuntu.com/"
+SUPPORT_URL="https://help.ubuntu.com/"
+BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
+PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+UBUNTU_CODENAME=noble
+LOGO=ubuntu-logo
+noyau: 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64
+paquets noyau retenus (hold): 
+chrony 
+logrotate 3.21.0-2build1
+nftables 1.0.9-1ubuntu0.1
+openssh-client 1:9.6p1-3ubuntu13.20
+python3 3.12.3-0ubuntu2.1
+wazuh-agent 4.14.11-1
+WAZUH_VERSION="v4.14.11"
+WAZUH_REVISION="rc2"
+WAZUH_TYPE="agent"
+Python 3.12.3
+nftables v1.0.9 (Old Doc Yak #3)
+47a01746be9eb7695d562890091d1fa72d9e81f44c73bddc06b0c5dd502a77e3  /var/ossec/etc/ossec.conf
+73252a6f47fff93d8ce62ca70a8f9196a216d5e09dc2228758fcf0b0ac77133f  /var/ossec/etc/local_internal_options.conf
+a8fea9eab99daa09abd369d1991a2195269d73bcdbc016434c7836fe4eb47221  /var/ossec/etc/internal_options.conf
+               total        used        free      shared  buff/cache   available
+Mem:           15515        1188        3158          26       11435       14327
+Swap:           4096           0        4095
+16

@@ -1,0 +1,97 @@
+{
+  "run": "E11-S1q-r01",
+  "scenario": "S1q",
+  "description": "Comme S1b, file du logcollector à 220000",
+  "panne": "stop",
+  "duree_s": 60,
+  "action": "none",
+  "queue_size": 220000,
+  "notify": 20,
+  "reconnect": 60,
+  "only_future_events": "yes",
+  "debit": 20.0,
+  "lignes_envoyees": 10438,
+  "lignes_de_file_envoyees": 10417,
+  "lignes_de_file_recues": 10417,
+  "completude_pct": 100.0,
+  "perdues": 0,
+  "perdues_par_phase": {},
+  "plages_perdues": [],
+  "par_categorie": {
+    "acc": {
+      "envoyees": 835,
+      "recues": 835
+    },
+    "l2k": {
+      "envoyees": 135,
+      "recues": 135
+    },
+    "l70k": {
+      "envoyees": 52,
+      "recues": 52
+    },
+    "nul": {
+      "envoyees": 21,
+      "recues": 0
+    },
+    "std": {
+      "envoyees": 9395,
+      "recues": 9395
+    }
+  },
+  "lignes_nul": {
+    "envoyees": 21,
+    "recues": 0
+  },
+  "doublons": 0,
+  "alterees": 52,
+  "alterees_par_categorie": {
+    "l70k": 52
+  },
+  "non_reconnues": 0,
+  "predecodeur_timestamp": {
+    "identique": 10417,
+    "different": 0,
+    "absent": 0
+  },
+  "temps_rel_T0_s": {
+    "detection": 0.3,
+    "file_pleine": null,
+    "fin_panne": 89.4,
+    "reconnexion": 100.3,
+    "fenetre_effective_s": 100.3
+  },
+  "modele": {
+    "formule": "max(0, lignes écrites dans la fenêtre effective - Q)",
+    "Q": 220000,
+    "lignes_fenetre": 2002,
+    "lignes_avant_detection": 6,
+    "prevision_pertes": 0,
+    "pertes_observees_fenetre": 0,
+    "ecart": 0
+  },
+  "ecart_horodatage_s": {
+    "hors_fenetre": {
+      "n": 8415,
+      "min": 0.073,
+      "mediane": 1.051,
+      "p95": 1.921,
+      "max": 102.001
+    },
+    "dans_fenetre": {
+      "n": 2002,
+      "min": 4.897,
+      "mediane": 52.952,
+      "p95": 96.213,
+      "max": 101.005
+    }
+  },
+  "rattrapage_s": 4.9,
+  "alertes_buffer": [],
+  "messages_large_message_size": 52,
+  "journal_agent_precis": true,
+  "horloge_poste_vs_manager_s": {
+    "avant": null,
+    "apres": null
+  }
+}

@@ -1,0 +1,8 @@
+[16:01:53] == E13-S3c-r01 : Arrêt 15 s + rotation en mode create à mi-panne
+[16:01:54] remise à zéro de l'agent (queue=1024 notify=20 reconnect=60 only-future-events=yes)
+[16:02:20] générateur lancé (pid 319, 20 lignes/s), 120 s de fonctionnement normal
+[16:04:20] panne : stop pendant 15 s, action à mi-panne : rot-create
+[16:05:16] fin de panne, 300 s de génération normale
+gen: arrêt après 9535 lignes
+[16:10:17] attente de la remontée (calme de 120 s, au plus 1800 s)
+[16:12:33] 9341 lignes reçues pour E13-S3c-r01

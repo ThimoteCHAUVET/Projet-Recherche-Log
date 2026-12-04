@@ -1,0 +1,8 @@
+[13:53:20] == E10-S0-r01 : Témoin, sans panne
+[13:53:21] remise à zéro de l'agent (queue=1024 notify=20 reconnect=60 only-future-events=yes)
+[13:53:47] générateur lancé (pid 319, 20 lignes/s), 120 s de fonctionnement normal
+[13:55:47] panne : none pendant 0 s, action à mi-panne : none
+[13:55:47] fin de panne, 300 s de génération normale
+gen: arrêt après 8401 lignes
+[14:00:47] attente de la remontée (calme de 120 s, au plus 1800 s)
+[14:03:04] 8384 lignes reçues pour E10-S0-r01

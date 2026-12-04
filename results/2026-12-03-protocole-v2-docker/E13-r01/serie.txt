@@ -1,0 +1,10 @@
+[16:01:53] début E13 S3c r1
+[16:12:35] fin E13 S3c r1 : OK
+[16:13:05] début E13 S6 r1
+[16:24:38] fin E13 S6 r1 : OK
+[16:25:08] début E13 S2k r1
+[16:36:08] fin E13 S2k r1 : OK
+[16:36:38] début E13 S3t r1
+[16:47:34] fin E13 S3t r1 : OK
+[16:48:04] début E13 S3t0 r1
+[16:59:05] fin E13 S3t0 r1 : OK
